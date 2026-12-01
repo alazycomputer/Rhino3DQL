@@ -1,0 +1,15 @@
+<StackPanel xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+            xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+            x:Class="QuickLook.Plugin.Rhino3DQL.LoadingSplash"
+            HorizontalAlignment="Center" VerticalAlignment="Center"
+            TextElement.FontFamily="Segoe UI" TextElement.Foreground="#EDF2F3">
+    <Image Source="Assets/rhino3dql-mark.png" Width="88" Height="72"
+           RenderOptions.BitmapScalingMode="HighQuality" />
+    <TextBlock Text="Rhino3DQL" FontSize="24" FontWeight="SemiBold"
+               TextAlignment="Center" Margin="0,10,0,0" LineHeight="32" LineStackingStrategy="BlockLineHeight" />
+    <TextBlock x:Name="LoadingLabel" FontSize="13" Foreground="#B9C5C9"
+               TextAlignment="Center" Margin="0,4,0,0" LineHeight="20" LineStackingStrategy="BlockLineHeight" />
+    <Border Width="76" Height="2" Background="#425054" Margin="0,14,0,0">
+        <Border Width="30" Background="#76D7C7" HorizontalAlignment="Left" />
+    </Border>
+</StackPanel>

@@ -5,58 +5,35 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
     <title>Rhino 3DM Preview</title>
-    <link rel="stylesheet" href="viewer.css?v=0.2.1">
-    <script type="module" src="viewer.bundle.js?v=0.2.1">
+    <link rel="stylesheet" href="viewer.css?v=0.2.3">
+    <script type="module" src="viewer.bundle.js?v=0.2.3">
     </script>
   </head>
   <body>
-    <header>
-      <div class="modes" role="group" data-i18n-aria-label="displayModes">
-        <button data-mode="original" data-i18n-title="originalTip" class="active">
-          <span class="cube original" aria-hidden="true">
-            <i>
-            </i>
-            <i>
-            </i>
-            <i>
-            </i>
-          </span>
-          <span data-i18n="original">Original</span>
-        </button>
-        <button data-mode="clay" data-i18n-title="clayTip">
-          <span class="cube clay" aria-hidden="true">
-            <i>
-            </i>
-            <i>
-            </i>
-            <i>
-            </i>
-          </span>
-          <span data-i18n="clay">Clay</span>
-        </button>
-        <button data-mode="wire" data-i18n-title="wireTip">
-          <span class="cube wire" aria-hidden="true">
-            <i>
-            </i>
-            <i>
-            </i>
-            <i>
-            </i>
-          </span>
-          <span data-i18n="wire">Wireframe</span>
-        </button>
-        <button data-mode="color" data-i18n-title="objectColorsTip">
-          <span class="cube color" aria-hidden="true">
-            <i>
-            </i>
-            <i>
-            </i>
-            <i>
-            </i>
-          </span>
-          <span data-i18n="objectColors">Object colors</span>
-        </button>
+    <div id="loading" role="status" aria-labelledby="loadingBrand loadingLabel" aria-describedby="loadingDetail">
+      <div class="splash">
+        <img src="rhino3dql-mark.png" width="88" height="72" alt="">
+        <strong id="loadingBrand">Rhino3DQL</strong>
+        <span id="loadingLabel" data-i18n="loading">Loading</span>
+        <div class="loading-track" aria-hidden="true"><span></span></div>
+        <span id="loadingDetail" class="visually-hidden" data-i18n="init">Starting the local renderer…</span>
       </div>
+    </div>
+    <header>
+      <label class="modes">
+        <span class="cube" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span data-i18n="displayMode">Display mode</span>
+        <select id="displayMode">
+          <option value="original" data-i18n="rendered">Rendered</option>
+          <option value="flat" data-i18n="materialColors">Material colors</option>
+          <option value="shaded" data-i18n="shaded">Shaded</option>
+          <option value="wire" data-i18n="wire">Wireframe</option>
+          <option value="ghosted" data-i18n="ghosted">Ghosted</option>
+          <option value="arctic" data-i18n="arctic">Arctic</option>
+          <option value="clay" data-i18n="clay">Clay</option>
+          <option value="color" data-i18n="objectColors">Object colors</option>
+        </select>
+      </label>
       <button id="fit" data-i18n-title="fitTip">
         <span aria-hidden="true" class="glyph">&#xE9A6;</span>
         <span data-i18n="fit">Zoom extents</span>
@@ -107,18 +84,6 @@
             </select>
             <input id="sectionSlider" aria-label="Clipping position" data-i18n-aria-label="position" type="range" min="-100" max="100" value="0">
             <span data-i18n="uncapped">Uncapped</span>
-          </div>
-          <div id="loading" class="overlay">
-            <div class="loading-card">
-              <div class="spinner">
-              </div>
-              <strong id="loadingTitle" data-i18n="prepare">Preparing preview</strong>
-              <p id="loadingDetail" data-i18n="init">Starting the local renderer…</p>
-              <div class="progress">
-                <span id="progressBar">
-                </span>
-              </div>
-            </div>
           </div>
           <div id="error" class="overlay" hidden>
             <div class="error-card">

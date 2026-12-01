@@ -20,8 +20,10 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Web.Extensions" />
+    <Reference Include="System.Web" />
   </ItemGroup>
   <ItemGroup>
+    <Resource Include="Assets\rhino3dql-mark.png" />
     <None Update="Assets\**"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
     <None Update="QuickLook.Plugin.Metadata.config"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
     <None Update="LICENSE"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>

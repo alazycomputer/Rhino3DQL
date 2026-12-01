@@ -38,7 +38,7 @@ namespace QuickLook.Plugin.Rhino3DQL
             return true;
         }
 
-        internal static string Starting => Chinese ? "正在启动 3DM 预览…" : "Starting the 3DM preview…";
+        internal static string Starting => Chinese ? "加载中" : "Loading";
         internal static string StartupTimeout => Chinese ? "预览组件启动超时。请关闭窗口后重试，并确认 WebView2 Runtime 可正常运行。\n若安装了其他使用 WebView2 的插件，也请尝试更新它们。" : "The preview timed out. Close and reopen it, then check the WebView2 Runtime. Update other QuickLook plugins that use WebView2 if the issue persists.";
         internal static string MissingLoader => Chinese ? "插件缺少 WebView2Loader.dll，请重新安装完整插件包。" : "WebView2Loader.dll is missing. Reinstall the full plugin package.";
         internal static string LoadWebView => Chinese ? "无法载入 WebView2 组件（{0}）。" : "Unable to load WebView2 for {0}.";

@@ -32,6 +32,7 @@ namespace QuickLook.Plugin.Rhino3DQL
         private readonly JavaScriptSerializer json = new JavaScriptSerializer();
         private ModelTransfer modelTransfer;
         private WebView2 web;
+        private readonly LoadingSplash splash = new LoadingSplash();
         private TextBlock status;
         private Window immersiveWindow;
         private bool started;
@@ -41,13 +42,14 @@ namespace QuickLook.Plugin.Rhino3DQL
         public RhinoPreview(string modelPath)
         {
             path = Path.GetFullPath(modelPath);
-            Background = new SolidColorBrush(Color.FromRgb(22, 27, 35));
+            Background = new SolidColorBrush(Color.FromRgb(32, 37, 41));
             status = new TextBlock {
-                Text = PreviewLanguage.Starting, Foreground = Brushes.White,
+                Visibility = Visibility.Collapsed, Foreground = Brushes.White,
                 FontSize = 16, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(32),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             };
+            Children.Add(splash);
             Children.Add(status);
             startupWatchdog.Interval = TimeSpan.FromSeconds(40);
             startupWatchdog.Tick += (s, e) => {
@@ -108,7 +110,7 @@ namespace QuickLook.Plugin.Rhino3DQL
                 PreloadNativeLoader(directory);
                 var environment = await GetEnvironment();
                 if (disposed) return;
-                web = new WebView2 { DefaultBackgroundColor = System.Drawing.Color.FromArgb(22, 27, 35) };
+                web = new WebView2 { Visibility = Visibility.Hidden, DefaultBackgroundColor = System.Drawing.Color.FromArgb(32, 37, 41) };
                 Children.Insert(0, web);
                 await web.EnsureCoreWebView2Async(environment);
                 if (disposed) return;
@@ -141,7 +143,7 @@ namespace QuickLook.Plugin.Rhino3DQL
 
         private void NavigateViewer()
         {
-            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.2.1&language=" + PreviewLanguage.Preference
+            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.2.3&language=" + PreviewLanguage.Preference
                 + "&system=" + Uri.EscapeDataString(PreviewLanguage.SystemLanguage));
         }
 
@@ -180,6 +182,8 @@ namespace QuickLook.Plugin.Rhino3DQL
                         }
                         break;
                     case "ready":
+                        splash.Visibility = Visibility.Collapsed;
+                        web.Visibility = Visibility.Visible;
                         startupWatchdog.Stop();
                         status.Visibility = Visibility.Collapsed;
                         web.CoreWebView2.PostWebMessageAsJson(json.Serialize(new {
@@ -203,6 +207,9 @@ namespace QuickLook.Plugin.Rhino3DQL
                             && modelTransfer.Id == Convert.ToString(cancelledId)) CancelModelTransfer();
                         break;
                     case "error":
+                        startupWatchdog.Stop();
+                        splash.Visibility = Visibility.Collapsed;
+                        web.Visibility = Visibility.Visible;
                         object error;
                         if (message.TryGetValue("message", out error))
                             Log(new IOException("Viewer: " + Convert.ToString(error)));
@@ -342,6 +349,7 @@ namespace QuickLook.Plugin.Rhino3DQL
             if (disposed) return;
             startupWatchdog.Stop();
             ExitImmersive();
+            splash.Visibility = Visibility.Collapsed;
             status.Text = text;
             status.Visibility = Visibility.Visible;
             if (web != null) web.Visibility = Visibility.Collapsed;

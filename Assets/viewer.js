@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Rhino3dmLoader } from 'three/addons/loaders/3DMLoader.js';
+import { prepareRhinoColors, displayMaterial } from './display-materials.js';
 import { readHostModel, acceptHostTransfer } from './host-transfer.js';
 
 const $ = id => document.getElementById(id);
@@ -21,9 +22,12 @@ const pointer = new THREE.Vector2();
 const clipPlane = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
 const temporaryMaterials = new Set();
 
-function setProgress(title, detail, progress) {
-  $('loadingTitle').textContent = title; $('loadingDetail').textContent = detail;
-  $('progressBar').style.width = `${progress}%`;
+function setProgress(title, detail, fraction) {
+  const loading = $('loading');
+  loading.title = title;
+  $('loadingDetail').textContent = title + ' · ' + detail;
+  loading.classList.toggle('transferring', fraction !== undefined);
+  if (fraction !== undefined) loading.style.setProperty('--received', (100 * fraction) + '%');
 }
 function errorMessage(message) {
   if (typeof message === 'string') return message;
@@ -90,7 +94,7 @@ function initRenderer() {
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.localClippingEnabled = true;
@@ -106,15 +110,15 @@ function initRenderer() {
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, .04).texture;
   room.dispose(); pmrem.dispose();
-  scene.environmentIntensity = .75;
-  scene.add(new THREE.HemisphereLight(0xe7f1ff, 0x63707d, .85));
-  const key = new THREE.DirectionalLight(0xfff2df, 2.4);
+  scene.environmentIntensity = .28;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xafb4ba, .66));
+  const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(-8, -10, 16); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .1, far: 80 });
   key.shadow.normalBias = .025; key.shadow.bias = -.0002;
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xd2e5ff, .7); fill.position.set(10, 6, 8); scene.add(fill);
+  const fill = new THREE.DirectionalLight(0xffffff, .33); fill.position.set(10, 6, 8); scene.add(fill);
   normalizer = new THREE.Group(); scene.add(normalizer);
   ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({ opacity: .16 }));
   ground.receiveShadow = true; scene.add(ground);
@@ -267,41 +271,20 @@ function assignObjectColors(records) {
 }
 function applyMode(mode) {
   state.mode = mode;
-  document.querySelectorAll('[data-mode]').forEach(b => {
-    b.classList.toggle('active', b.dataset.mode === mode);
-    b.setAttribute('aria-pressed', b.dataset.mode === mode);
-  });
+  $('displayMode').value = mode;
+  viewport.dataset.mode = mode;
+  ground.visible = mode !== 'flat' && mode !== 'ghosted';
   for (const r of state.records) {
-    if (!r.object.isMesh && mode !== 'color') {
-      // Curves/point clouds also support automatic color; restore their original
-      // material when leaving that mode instead of leaving the color behind.
-      r.object.material = r.originalMaterial;
-      materialList(r.object.material).forEach(m => { m.clippingPlanes = state.section ? [clipPlane] : []; });
-      continue;
-    }
     if (!r.modes[mode]) {
-      const originals = materialList(r.originalMaterial);
-      const mats = originals.map(m => {
-        let n;
-        if (mode === 'color') {
-          n = r.object.isMesh
-            ? new THREE.MeshStandardMaterial({ color: r.autoColor, metalness: .04, roughness: .48, side: THREE.DoubleSide })
-            : m.clone();
-          n.color?.copy(r.autoColor);
-          n.vertexColors = false;
-        } else {
-          n = mode === 'original' ? m.clone() : new THREE.MeshStandardMaterial({ color: 0xc8d2db, metalness: .08, roughness: .42, side: THREE.DoubleSide, wireframe: mode === 'wire' });
-        }
-        if (mode === 'original' && n.name === THREE.Loader.DEFAULT_MATERIAL_NAME) {
-          if (r.color && n.color) n.color.setRGB(r.color.r / 255, r.color.g / 255, r.color.b / 255, THREE.SRGBColorSpace);
-          n.metalness = .08; n.roughness = .45;
-        }
-        n.clippingPlanes = state.section ? [clipPlane] : [];
-        temporaryMaterials.add(n); return n;
+      const mats = materialList(r.originalMaterial).map(source => {
+        const material = displayMaterial(r, source, mode);
+        if (material !== source) temporaryMaterials.add(material);
+        return material;
       });
       r.modes[mode] = Array.isArray(r.originalMaterial) ? mats : mats[0];
     }
     r.object.material = r.modes[mode];
+    r.object.receiveShadow = r.object.isMesh && mode === 'arctic';
     materialList(r.object.material).forEach(m => { m.clippingPlanes = state.section ? [clipPlane] : []; });
   }
   renderTree(); invalidate();
@@ -481,9 +464,9 @@ async function loadModel(message) {
   state.loading = true; $('loading').hidden = false; $('error').hidden = true; $('warnings').hidden = true;
   document.title = state.filename;
   $('status').textContent = t('reading');
-  setProgress(t('readFile'), t('localOnly'), 18);
+  setProgress(t('readFile'), t('localOnly'));
   loadTimer = setTimeout(() => {
-    if (sequence === loadSequence && state.loading) setProgress(t('stillLoading'), t('largeModels'), 65);
+    if (sequence === loadSequence && state.loading) setProgress(t('stillLoading'), t('largeModels'));
   }, 25000);
   let loadingStage = 'model';
   try {
@@ -491,7 +474,7 @@ async function loadModel(message) {
     if (message.transport === 'host-chunks') {
       data = await readHostModel(message, {
         signal: loadAbort.signal,
-        progress: (received, total) => setProgress(t('readHost'), t('transferProgress', format(received / 1048576), format(total / 1048576)), 18 + received / total * 25)
+        progress: (received, total) => setProgress(t('readHost'), t('transferProgress', format(received / 1048576), format(total / 1048576)), received / total)
       });
     } else {
       // Browser-only development/tests. Installed QuickLook uses host-chunks exclusively.
@@ -505,7 +488,7 @@ async function loadModel(message) {
     const archiveVersion = Number(signature.slice(24).trim());
     const version = archiveVersion >= 50 ? String(archiveVersion / 10) : String(archiveVersion || '');
     state.bytes = data.byteLength;
-    setProgress(t('parseMeshes'), t('parseProgress', format(data.byteLength / 1048576)), 47);
+    setProgress(t('parseMeshes'), t('parseProgress', format(data.byteLength / 1048576)));
     loadingStage = 'decoder';
     loader = new Rhino3dmLoader().setLibraryPath('./rhino/').setWorkerLimit(1).setSubdivisionLevel(2);
     // The preview is offline: external texture references must not cause requests.
@@ -532,6 +515,7 @@ async function loadModel(message) {
       state.records.push(record);
       layerCounts.set(record.layerIndex, (layerCounts.get(record.layerIndex) || 0) + 1);
     });
+    prepareRhinoColors(state.records);
     assignObjectColors(state.records);
     const diagnostics = model.userData.warnings || [];
     const warnings = diagnostics.some(w => w?.type === 'missing mesh') ? [t('meshWarning')] : [];
@@ -578,7 +562,7 @@ async function loadModel(message) {
 }
 
 function wireEvents() {
-  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => applyMode(b.dataset.mode)));
+  $('displayMode').onchange = event => applyMode(event.target.value);
   for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => chooseView(b.dataset.view);
   const menu = $('viewMenu');
   for (const b of menu.querySelectorAll('[data-projection]')) b.onclick = () => {
@@ -682,7 +666,7 @@ try {
     // Local development/test route. Production QuickLook never navigates to file URLs.
     const testModel = new URLSearchParams(location.search).get('model');
     if (testModel) loadModel({ url: testModel, filename: decodeURIComponent(testModel.split('/').pop()), bytes: 0 });
-    else setProgress(t('waitForHost'), t('openInExplorer'), 15);
+    else setProgress(t('waitForHost'), t('openInExplorer'));
   }
   window.__rhinoViewer = { state, loadModel, dispose, fitAll, get scene() { return scene; }, get camera() { return camera; } };
 } catch (error) {
