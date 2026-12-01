@@ -6,7 +6,7 @@ An English and Simplified Chinese fork of [Lech-S’s Rhino viewer](https://gith
 
 [Download the latest preview](https://github.com/ferelvishal/Rhino3DQL/releases) · [Release notes](docs/RELEASE-NOTES.md)
 
-**Rhino3DQL v0.1 preview**, based on upstream v1.0.2. The toolbar language picker follows your Windows UI language and remembers your override. Switching languages reloads the model and resets the view.
+**Rhino3DQL v0.1.1 preview**, based on upstream v1.0.2. The toolbar language picker follows your Windows UI language and remembers your override. Switching languages reloads the model and resets the view.
 
 ## Features
 
@@ -24,12 +24,12 @@ This is a community plugin and is not an official product of McNeel, Microsoft o
 
 Requirements: Windows 10/11, QuickLook, .NET Framework 4.8+, WebView2 Evergreen Runtime and a WebGL 2-capable graphics driver.
 
-1. Download `QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin` from this repository's Releases.
-2. Keep QuickLook running. Select the `.qlplugin` file in File Explorer and press **Space**.
-3. Install the plugin, then fully restart QuickLook.
-4. Select a `.3dm` file and press **Space**. Start with [the generated demo](Samples/Rhino-Preview-Demo.3dm).
+1. Download and run [Rhino3DQL Setup for Windows](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.1.1/Rhino3DQL-Setup-v0.1.1.exe).
+2. Choose your QuickLook user plugin folder. Setup suggests desktop and Store locations and can detect a running portable copy. For a closed portable copy, browse to its `UserData/QuickLook.Plugin` folder.
+3. Review the installed viewer names, versions, and destination. Choose **Yes** to install or replace them. If QuickLook is open, exit it from the tray and choose **Retry**.
+4. Start QuickLook, select a `.3dm` file, and press **Space**. Try [the sample model](Samples/Rhino-Preview-Demo.3dm).
 
-Both editions handle `.3dm`. If QuickLook opens the upstream viewer, disable it to use Rhino3DQL. This plugin extends format support. It does not fix QuickLook's selection integration with Tencent desktop organization software. Use File Explorer for installation and initial testing.
+Setup recognises Rhino3DQL and the original QuickLook Rhino 3DM viewer in their standard folders under the selected location. It saves previous versions under **Rhino3DQL setup backups** beside the plugin folder. If installation is interrupted, reopen setup and select the same location to restore the previous versions. Language preferences live separately.
 
 ## Display-mesh limitation
 

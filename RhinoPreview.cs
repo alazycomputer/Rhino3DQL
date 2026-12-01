@@ -140,7 +140,7 @@ namespace QuickLook.Plugin.Rhino3DQL
 
         private void NavigateViewer()
         {
-            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.1.0&language=" + PreviewLanguage.Preference
+            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.1.1&language=" + PreviewLanguage.Preference
                 + "&system=" + Uri.EscapeDataString(PreviewLanguage.SystemLanguage));
         }
 

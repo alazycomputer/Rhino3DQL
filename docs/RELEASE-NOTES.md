@@ -1,14 +1,7 @@
-# Rhino3DQL v0.1
+# Rhino3DQL v0.1.1
 
-Rhino3DQL is an English and Simplified Chinese edition of Lech-S's QuickLook Rhino 3DM viewer, based on upstream v1.0.2. This first preview focuses on language support.
+Download and run **Rhino3DQL-Setup-v0.1.1.exe**. Choose your QuickLook user plugin folder and review the installed viewer names and versions. Choose **Yes** to replace them, exit QuickLook from the tray if prompted, then start QuickLook once installation completes.
 
-- The default follows the Windows UI language. Chinese uses Simplified Chinese, and other languages use English.
-- Choose **English**, **简体中文**, or **System default** in the top toolbar. Changing the language reloads the preview, resets the current camera and selection, and remembers the preference.
-- The controls, tooltips, accessible labels, progress, model statistics, viewer warnings, and plugin-generated startup and transfer errors use the selected language. Model names and third-party diagnostic details retain their original text.
-- The archive uses its own QuickLook plugin identifier. Both editions handle `.3dm`. If the original viewer opens instead, disable the upstream viewer before testing this edition.
+Setup recognises the original Chinese Rhino 3DM viewer, previous Rhino3DQL releases, and an existing copy of this version. If both editions are present in the selected location, one confirmation covers both. Setup keeps backups outside the active plugin folder, restores the old viewers on a failed replacement, and offers recovery after an interrupted installation.
 
-Download `QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin`, select it in File Explorer while QuickLook is running, press Space, install, and restart QuickLook.
-
-The Windows release build passed with zero warnings. All 17 upstream transfer assertions passed. A Windows WPF test host loaded the packaged DLL and displayed the bundled 3DM through WebView2, switched English → Chinese → English, and verified the model and layer names, statistics, and saved preference. Installation and keyboard handling inside the QuickLook application still need verification.
-
-The original geometry limitations apply, including the need for saved display meshes for surfaces and solids. See [the README](../README.md#display-mesh-limitation).
+Windows fixture tests covered clean installation, upgrade, same-version reinstall, migration from the original viewer, both viewers together, cancellation, a locked folder, rollback, retry, and interrupted-install recovery.

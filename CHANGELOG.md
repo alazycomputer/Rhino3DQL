@@ -1,5 +1,9 @@
 # Changelog
 
+## Rhino3DQL 0.1.1 — preview
+
+- Added a Windows installer that confirms fresh installs, reinstalls, and replacement of earlier Rhino viewers. It keeps backups and supports rollback and recovery.
+
 ## Rhino3DQL 0.1.0 — preview
 
 - Forked upstream v1.0.2 and added English and Simplified Chinese across the preview and Windows host.
