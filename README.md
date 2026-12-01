@@ -1,37 +1,48 @@
 # Rhino3DQL
 
-> **v0.1.1 Beta is suspended.** The available QuickLook package is [v0.1.0 (.qlplugin)](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.1.0/QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin). This version installs alongside the original Chinese viewer.
+Select a Rhino `.3dm` file in Windows File Explorer and press **Space**. Rhino3DQL opens an interactive, read-only QuickLook preview that runs offline without a Rhino installation.
 
-An English and Simplified Chinese fork of [Lech-S’s Rhino viewer](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer). It provides an offline Rhino `.3dm` preview plugin for [QuickLook for Windows](https://github.com/QL-Win/QuickLook).
+[Download v0.1.0 (.qlplugin)](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.1.0/QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin) · [Installation](#install) · [简体中文](README.zh-CN.md)
 
-[简体中文](README.zh-CN.md)
+## Inside the preview
 
-[Download the latest preview](https://github.com/ferelvishal/Rhino3DQL/releases) · [Release notes](docs/RELEASE-NOTES.md)
+These screenshots show the **v0.2.6 development build**. The public download is v0.1.0.
 
-**Rhino3DQL v0.1 preview**, based on upstream v1.0.2. The toolbar language picker follows your Windows UI language and remembers your override. Switching languages reloads the model and resets the view.
+[![Aerial view of the village, mountain river and Layers panel](docs/screenshots/rendered-overview.png)](docs/screenshots/rendered-overview.png)
 
-## Features
+Orbit the village, toggle its layers, or recall a camera from **Named views**. Select **Save image** to save the current view as PNG, JPEG or TIFF beside the model.
 
-- Local, read-only previews without a Rhino installation. JavaScript and WASM resources are bundled; models are not uploaded.
-- Meshes, curves, points/point clouds, and Breps/extrusions with saved display meshes.
-- Original materials/display colors, clay, wireframe and automatic object colors. The same document receives the same automatic colors when reopened.
-- Orbit, pan, zoom, fit, standard views and perspective/orthographic projection.
-- Layers/objects, search, visibility, inherited layer visibility, selection and isolation.
-- Uncapped X/Y/Z clipping planes and display-geometry bounding-box dimensions.
-- Acknowledged host-to-viewer binary chunks. Model loading does not depend on intercepting requests to a WebView2 virtual host.
+| Pen · Adjust the line weight | Arctic · Read form through shadows |
+| --- | --- |
+| [![Village facades in Pen mode with line weight set to 0.75 px](docs/screenshots/pen.png)](docs/screenshots/pen.png) | [![The same facades in white Arctic shading with soft shadows](docs/screenshots/arctic.png)](docs/screenshots/arctic.png) |
 
-This is a community plugin and is not an official product of McNeel, Microsoft or QuickLook.
+| Sun · Adjust the light direction | Clip · Look inside a building |
+| --- | --- |
+| [![Rendered village with azimuth and altitude sliders in the Sun panel](docs/screenshots/sun.png)](docs/screenshots/sun.png) | [![A Y-axis section through a two-storey house reveals both floors](docs/screenshots/clipping.png)](docs/screenshots/clipping.png) |
+
+| Object colors · Distinguish parts | Isolate · Inspect one object |
+| --- | --- |
+| [![Village buildings and trees distinguished by contrasting object colors](docs/screenshots/object-colors.png)](docs/screenshots/object-colors.png) | [![A single red gate isolated with its bounding box and object information](docs/screenshots/isolation.png)](docs/screenshots/isolation.png) |
+
+<details>
+<summary>Immersive view and loading screen</summary>
+
+| Borderless immersive view | Opening a model |
+| --- | --- |
+| [![Arctic viewport filling the screen with an Exit immersive view button](docs/screenshots/immersive.png)](docs/screenshots/immersive.png) | [![Rhino3DQL mark and progress bar while a model opens](docs/screenshots/loading.png)](docs/screenshots/loading.png) |
+
+</details>
 
 ## Install
 
-Requirements: Windows 10/11, QuickLook, .NET Framework 4.8+, WebView2 Evergreen Runtime and a WebGL 2-capable graphics driver.
+1. With [QuickLook for Windows](https://github.com/QL-Win/QuickLook) running, select the downloaded `.qlplugin` in File Explorer and press **Space**.
+2. Choose **Install**, then restart QuickLook.
+3. Select a `.3dm` file and press **Space** to preview it. [Try the demo model](Samples/Rhino-Preview-Demo.3dm).
 
-1. Download `QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin` from this repository's Releases.
-2. Keep QuickLook running. Select the `.qlplugin` file in File Explorer and press **Space**.
-3. Install the plugin, then fully restart QuickLook.
-4. Select a `.3dm` file and press **Space**. Start with [the generated demo](Samples/Rhino-Preview-Demo.3dm).
+Requires Windows 10 or 11, .NET Framework 4.8+, WebView2 Evergreen Runtime and WebGL 2. If the original viewer also handles `.3dm` files, disable it in QuickLook to use Rhino3DQL. The v0.1.1 beta is suspended. [Release notes](docs/RELEASE-NOTES.md)
 
-Both editions handle `.3dm`. If QuickLook opens the upstream viewer, disable it to use Rhino3DQL. This plugin extends format support. It does not fix QuickLook's selection integration with Tencent desktop organization software. Use File Explorer for installation and initial testing.
+<details>
+<summary>Shortcuts, file support and build instructions</summary>
 
 ## Display-mesh limitation
 
@@ -83,7 +94,11 @@ See [VALIDATION.md](VALIDATION.md) and [recorded results](docs/validation-result
 
 For bugs, include reproduction steps and error text. If needed, provide a minimal, non-confidential model. Improvements to English localization, Windows compatibility and large-model handling are welcome.
 
+</details>
+
 ## License and acknowledgments
+
+Community fork of [Lech-S’s Rhino viewer](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer), with English and Simplified Chinese interfaces.
 
 Original plugin code is GPL-3.0-or-later; see [LICENSE](LICENSE). Third-party components retain their own licenses in [LICENSES](LICENSES).
 
