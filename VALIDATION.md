@@ -1,5 +1,13 @@
 # v1.0.2 验证记录
 
+## Development build 0.2.4
+
+- Compared the packaged WebView2 preview with Rhino 9.1.26315.13001 on a scratch copy of Japanese Village (864 preview objects). Both opened the saved aerial viewport. For comparison, both restored **Village - Day** at 1331 × 505 pixels with the same parallel frustum.
+- Across the central buildings (pixel rectangle x=380–964, y=145–389), the mean absolute RGB channel difference from native Rendered fell from 37.9 to 20.7 on a 0–255 scale after tuning. Native soft shadows and glass reflections still differ.
+- Captured Pen, changed clipping, switched to Top, restored the named camera, and used Zoom Extents. A two-triangle test face concealed the middle of a rear curve and showed no internal diagonal.
+- Exercised files without stored views and a named asymmetric perspective camera. Those cases opened at Zoom Extents and the saved perspective projection respectively.
+
+
 ## 已完成
 
 - 使用 .NET 8 Roslyn 编译器、.NET Framework 4.8 参考程序集、实际 QuickLook.Common.dll 和 WebView2 程序集编译 C# 插件：通过，无编译警告。

@@ -122,3 +122,6 @@ footer {min-height:28px;gap:10px;padding:2px 7px;border-top:1px solid var(--line
 body.immersive #exitImmersive {display:block}
 body.immersive :is(header,footer,aside,.view-tabs,#warnings),
 body.immersive #viewport > :not(canvas:first-child,#exitImmersive) {display:none!important}
+
+#viewMenu #savedViews {max-width:min(280px,75vw);margin-top:3px;display:block}
+#viewMenu summary {max-width:calc(100vw - 35px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

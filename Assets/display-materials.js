@@ -38,9 +38,10 @@ function drawColor(record) {
 
 export function displayMaterial(record, source, mode) {
   if (!record.object.isMesh) {
-    if (mode !== 'color' && mode !== 'arctic') return source;
+    if (!['color','arctic','pen'].includes(mode)) return source;
     const m = source.clone();
     m.color.copy(mode === 'color' ? record.autoColor : new THREE.Color(0x53616a));
+    if (mode === 'pen') m.color.set(0x000000);
     m.vertexColors = false;
     return m;
   }
@@ -64,6 +65,8 @@ export function displayMaterial(record, source, mode) {
   switch (mode) {
     case 'shaded':
       return new THREE.MeshLambertMaterial({ color: drawColor(record), side });
+    case 'pen':
+      return new THREE.MeshNormalMaterial({ side });
     case 'ghosted':
       return new THREE.MeshPhongMaterial({ color: 0xc5d4db, opacity: .32, transparent: true,
         depthWrite: false, shininess: 24, side });

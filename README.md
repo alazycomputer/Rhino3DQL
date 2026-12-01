@@ -17,6 +17,8 @@ The v0.2.1 development build adds **Immersive view** to the toolbar. It fills th
 - Local, read-only previews without a Rhino installation. JavaScript and WASM resources are bundled; models are not uploaded.
 - Meshes, curves, points/point clouds, and Breps/extrusions with saved display meshes.
 - Choose **Rendered** for lit file materials or **Material colors** to inspect the saved base colors and embedded color textures without lighting. **Shaded** follows object and layer display colors, **Ghosted** reveals overlapping surfaces, and **Arctic** uses white surfaces and shadows. Clay, Wireframe and automatic Object colors are also available.
+- The preview opens at the saved active viewport. Use the viewport title menu to restore another stored camera or named view. Files without a usable camera open at Zoom Extents.
+- **Pen** draws visible contours and sharp changes in surface direction on a paper background. Hidden curves and coplanar triangle seams are suppressed.
 - Orbit, pan, zoom, fit, standard views and perspective/orthographic projection.
 - Layers/objects, search, visibility, inherited layer visibility, selection and isolation.
 - Uncapped X/Y/Z clipping planes and display-geometry bounding-box dimensions.

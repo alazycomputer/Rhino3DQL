@@ -1,5 +1,11 @@
 # Changelog
 
+## Rhino3DQL 0.2.4 — development preview
+
+- Restore the active 3DM viewport and named cameras, including parallel and offset perspective projections.
+- Add Pen mode for architectural silhouettes and visible creases.
+- Adjust Rendered lighting and surface shadows against a matched Rhino 9.1 capture of the Japanese Village model.
+
 ## Rhino3DQL 0.2.1 — UI preview
 
 - Added a borderless immersive view with one exit control.

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
     <title>Rhino 3DM Preview</title>
-    <link rel="stylesheet" href="viewer.css?v=0.2.3">
-    <script type="module" src="viewer.bundle.js?v=0.2.3">
+    <link rel="stylesheet" href="viewer.css?v=0.2.4">
+    <script type="module" src="viewer.bundle.js?v=0.2.4">
     </script>
   </head>
   <body>
@@ -29,6 +29,7 @@
           <option value="shaded" data-i18n="shaded">Shaded</option>
           <option value="wire" data-i18n="wire">Wireframe</option>
           <option value="ghosted" data-i18n="ghosted">Ghosted</option>
+          <option value="pen" data-i18n="pen">Pen</option>
           <option value="arctic" data-i18n="arctic">Arctic</option>
           <option value="clay" data-i18n="clay">Clay</option>
           <option value="color" data-i18n="objectColors">Object colors</option>
@@ -70,6 +71,7 @@
               <button data-projection="perspective" data-i18n="perspective">Perspective</button>
               <button data-projection="parallel" data-i18n="parallel">Parallel</button>
             </div>
+            <select id="savedViews" data-i18n-aria-label="savedViews" hidden></select>
           </details>
           <canvas id="axes" width="144" height="144" aria-hidden="true">
           </canvas>

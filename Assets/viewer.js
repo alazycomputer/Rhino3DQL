@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Rhino3dmLoader } from 'three/addons/loaders/3DMLoader.js';
+import { activeViewId, usableView } from './saved-views.js';
+import { PenPass } from './pen-pass.js';
 import { prepareRhinoColors, displayMaterial } from './display-materials.js';
 import { readHostModel, acceptHostTransfer } from './host-transfer.js';
 
@@ -12,6 +14,7 @@ const post = data => window.chrome?.webview?.postMessage(data);
 const state = { records: [], layers: [], selected: null, mode: 'original', tab: 'layers', isolated: false,
   section: false, sectionAxis: 'X', scale: 1, unit: '', loading: false, loaded: false, warnings: [],
   filename: '', bytes: 0, disposed: false, grid: true, ortho: false, view: 'iso' };
+let savedViews = [], penPass;
 let renderer, scene, camera, controls, model, normalizer, loader, ground, grid, selectionBox;
 let treeObserver, resizeObserver, pendingFrame = false, loadSequence = 0, lastLoad = null, loadAbort = null, loadTimer;
 const viewport = $('viewport');
@@ -80,7 +83,12 @@ function invalidate() {
   requestAnimationFrame(() => {
     pendingFrame = false;
     if (state.disposed) return;
-    controls.update(); renderer.render(scene, camera); drawAxes();
+    controls.update();
+    if (state.mode === 'pen') {
+      penPass ??= new PenPass();
+      penPass.render(renderer, scene, camera);
+    } else renderer.render(scene, camera);
+    drawAxes();
   });
 }
 function createCamera() {
@@ -102,10 +110,7 @@ function initRenderer() {
   renderer.domElement.tabIndex = -1;
   scene = new THREE.Scene();
   camera = createCamera(); camera.position.set(13, -17, 12);
-  controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = .12;
-  controls.minDistance = .02; controls.maxDistance = 10000;
-  controls.addEventListener('change', invalidate);
+  bindControls();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, .04).texture;
@@ -114,7 +119,7 @@ function initRenderer() {
   scene.add(new THREE.HemisphereLight(0xffffff, 0xafb4ba, .66));
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(-8, -10, 16); key.castShadow = true;
-  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.mapSize.set(2048, 2048);
   Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .1, far: 80 });
   key.shadow.normalBias = .025; key.shadow.bias = -.0002;
   scene.add(key);
@@ -141,6 +146,7 @@ function resize() {
   if (!renderer) return;
   const w = Math.max(1, viewport.clientWidth), h = Math.max(1, viewport.clientHeight);
   renderer.setSize(w, h);
+  if (camera.view?.enabled) camera.view.fullWidth = camera.view.width = w / h;
   if (camera.isPerspectiveCamera) camera.aspect = w / h;
   else { const height = camera.top - camera.bottom; camera.left = -height * w / h / 2; camera.right = -camera.left; }
   camera.updateProjectionMatrix(); invalidate();
@@ -160,6 +166,7 @@ function bounds(onlyVisible = true) {
 }
 function fitBox(box, view) {
   if (!box || box.isEmpty()) return;
+  camera.clearViewOffset();
   const center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const radius = Math.max(size.length() / 2, .01);
   const vectors = { iso: [1, -1.3, .9], front: [0, -1, .0001], right: [1, 0, .0001], top: [0, -.0001, 1] };
@@ -169,7 +176,7 @@ function fitBox(box, view) {
   const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
   const up = new THREE.Vector3().crossVectors(direction, right);
   const corner = new THREE.Vector3();
-  const slope = Math.tan(THREE.MathUtils.degToRad(38 / 2));
+  const slope = Math.tan(THREE.MathUtils.degToRad((camera.fov || 38) / 2));
   let distance = .01, halfHeight = .01;
   // Fit all eight corners using the viewport aspect and each corner's camera depth.
   for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
@@ -273,7 +280,11 @@ function applyMode(mode) {
   state.mode = mode;
   $('displayMode').value = mode;
   viewport.dataset.mode = mode;
-  ground.visible = mode !== 'flat' && mode !== 'ghosted';
+  const rendered = mode === 'original';
+  renderer.toneMapping = rendered ? THREE.LinearToneMapping : THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = rendered ? 1.45 : 1;
+  scene.environmentIntensity = rendered ? .48 : .28;
+  ground.visible = !['flat','ghosted','pen'].includes(mode);
   for (const r of state.records) {
     if (!r.modes[mode]) {
       const mats = materialList(r.originalMaterial).map(source => {
@@ -284,7 +295,7 @@ function applyMode(mode) {
       r.modes[mode] = Array.isArray(r.originalMaterial) ? mats : mats[0];
     }
     r.object.material = r.modes[mode];
-    r.object.receiveShadow = r.object.isMesh && mode === 'arctic';
+    r.object.receiveShadow = r.object.isMesh && (mode === 'arctic' || (rendered && r.object.userData.attributes?.receivesShadows !== false));
     materialList(r.object.material).forEach(m => { m.clippingPlanes = state.section ? [clipPlane] : []; });
   }
   renderTree(); invalidate();
@@ -308,40 +319,106 @@ function toggleSection() { state.section = !state.section; updateSection(); }
 function setProjection(ortho) {
   if (state.ortho === ortho) return;
   const target = controls.target.clone(), offset = camera.position.clone().sub(target);
-  const halfFov = Math.tan(38 * Math.PI / 360);
-  const halfHeight = state.ortho ? (camera.top - camera.bottom) / (2 * camera.zoom) : offset.length() * halfFov;
+  const halfFov = THREE.MathUtils.degToRad(camera.fov || 38) / 2;
+  const halfHeight = state.ortho ? (camera.top - camera.bottom) / (2 * camera.zoom) : offset.length() * Math.tan(halfFov);
   const { near, far } = camera;
-  state.ortho = ortho; controls.dispose(); camera = createCamera();
+  resetCamera(ortho, camera.up);
   camera.near = near; camera.far = far;
   if (ortho) {
     camera.top = halfHeight; camera.bottom = -halfHeight;
     camera.right = halfHeight * viewport.clientWidth / Math.max(1, viewport.clientHeight); camera.left = -camera.right;
-  } else offset.setLength(halfHeight / halfFov);
+  } else offset.setLength(halfHeight / Math.tan(THREE.MathUtils.degToRad(camera.fov)/2));
   camera.position.copy(target).add(offset); camera.updateProjectionMatrix();
-  controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = .12;
+  controls.target.copy(target); controls.update();
+}
+function bindControls() {
+  controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = .12;
   controls.minDistance = .02; controls.maxDistance = 10000;
-  controls.target.copy(target); controls.update(); controls.addEventListener('change', invalidate);
+  controls.addEventListener('change', invalidate);
+  controls.addEventListener('start', () => {
+    if (state.view !== 'saved') return;
+    // A file's near plane fits its original framing. Allow dollying closer.
+    camera.near = Math.min(camera.near, Math.max(.00001, controls.target.distanceTo(camera.position) / 5000));
+    camera.updateProjectionMatrix();
+  });
+}
+function resetCamera(ortho, up) {
+  controls.dispose();
+  state.ortho = ortho;
+  camera = createCamera();
+  camera.up.copy(up).normalize();
+  bindControls();
+}
+function restoreView(index) {
+  const v = savedViews[index], f = v.frustum, scale = state.scale;
+  const direction = new THREE.Vector3(...v.direction).normalize();
+  resetCamera(v.parallel, new THREE.Vector3(...v.up));
+  camera.position.fromArray(v.location).multiplyScalar(scale).add(normalizer.position);
+  const target = new THREE.Vector3();
+  if (v.target?.every(n => Number.isFinite(n) && Math.abs(n) < 1e30))
+    target.fromArray(v.target).multiplyScalar(scale).add(normalizer.position);
+  const depth = target.sub(camera.position).dot(direction);
+  controls.target.copy(camera.position).addScaledVector(direction, depth > 0 ? depth : scale * (f.near + f.far) / 2);
+  const aspect = viewport.clientWidth / Math.max(1, viewport.clientHeight);
+  const height = Math.max(f.top - f.bottom, (f.right - f.left) / aspect);
+  camera.near = scale * f.near; camera.far = scale * f.far;
+  if (v.parallel) {
+    camera.top = height * scale / 2; camera.bottom = -camera.top;
+    camera.right = camera.top * aspect; camera.left = -camera.right;
+  } else camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(height / (2 * f.near)));
+  camera.setViewOffset(aspect, 1, (f.right + f.left) / (2*height), -(f.top + f.bottom) / (2*height), aspect, 1);
+  controls.maxDistance = Math.max(controls.maxDistance, controls.target.distanceTo(camera.position) * 2);
+  controls.update();
+  $('savedViews').value = String(index);
+  state.view = 'saved'; syncViewControls();
+}
+function loadSavedViews(id) {
+  const layouts = (model.userData.views || []).filter(usableView);
+  const named = (model.userData.namedViews || []).filter(usableView);
+  savedViews = layouts.concat(named);
+  const picker = $('savedViews');
+  picker.replaceChildren(new Option(t('savedViews'), ''));
+  picker.options[0].disabled = true;
+  for (const [views, offset, label] of [[layouts, 0, 'viewports'], [named, layouts.length, 'namedViews']]) {
+    if (!views.length) continue;
+    const group = document.createElement('optgroup');
+    group.label = t(label);
+    views.forEach((v, i) => group.append(new Option(v.name || t('savedViews'), String(offset + i))));
+    picker.append(group);
+  }
+  picker.hidden = savedViews.length === 0;
+  if (!savedViews.length) return false;
+  const index = layouts.findIndex(v => v.id === id);
+  restoreView(index < 0 ? 0 : index);
+  return true;
 }
 function syncViewControls() {
-  const title = state.view === 'iso' ? (state.ortho ? 'parallel' : 'perspective') : state.view;
-  $('viewTitle').textContent = t(title);
+  const saved = state.view === 'saved';
+  const title = saved ? savedViews[Number($('savedViews').value)].name
+    : t(state.view === 'iso' ? (state.ortho ? 'parallel' : 'perspective') : state.view);
+  $('viewTitle').textContent = title;
+  if (!saved) $('savedViews').value = '';
   for (const b of document.querySelectorAll('[data-view]')) {
     b.classList.toggle('active', b.dataset.view === state.view);
     b.setAttribute('aria-pressed', b.dataset.view === state.view);
   }
   for (const b of document.querySelectorAll('[data-projection]'))
     b.setAttribute('aria-pressed', (b.dataset.projection === 'parallel') === state.ortho);
-  document.querySelector('[data-view="iso"]').textContent = t(state.view === 'iso' ? title : 'perspective');
-  controls.enableRotate = state.view === 'iso';
+  document.querySelector('[data-view="iso"]').textContent = (state.view === 'iso' ? title : t('perspective'));
+  controls.enableRotate = saved || state.view === 'iso';
   controls.mouseButtons.LEFT = controls.enableRotate ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
   invalidate();
 }
 function chooseView(view) {
+  if (state.view === 'saved') {
+    resetCamera(view !== 'iso', new THREE.Vector3(0,0,1));
+  }
   state.view = view; setProjection(view !== 'iso'); fitAll(view); syncViewControls();
 }
 function toggleProjection() {
   setProjection(!state.ortho);
-  if (!state.ortho) state.view = 'iso';
+  if (!state.ortho || state.view === 'saved') state.view = 'iso';
   syncViewControls();
 }
 const axisDirections = [
@@ -486,6 +563,7 @@ async function loadModel(message) {
     const signature = new TextDecoder().decode(new Uint8Array(data, 0, Math.min(32, data.byteLength)));
     if (!signature.startsWith('3D Geometry File Format')) throw new Error(t('badHeader'));
     const archiveVersion = Number(signature.slice(24).trim());
+    const activeId = activeViewId(data, archiveVersion);
     const version = archiveVersion >= 50 ? String(archiveVersion / 10) : String(archiveVersion || '');
     state.bytes = data.byteLength;
     setProgress(t('parseMeshes'), t('parseProgress', format(data.byteLength / 1048576)));
@@ -511,7 +589,7 @@ async function loadModel(message) {
       const type = o.userData.objectType || (o.isMesh ? 'Mesh' : o.isLine ? 'Curve' : 'Point');
       const record = { object: o, name: o.name || `${type} ${state.records.length + 1}`, type, layerIndex: a.layerIndex ?? 0,
         initial, on: initial, color: a.drawColor, originalMaterial: o.material, modes: {} };
-      o.castShadow = o.isMesh; o.receiveShadow = false;
+      o.castShadow = o.isMesh && a.castsShadows !== false; o.receiveShadow = false;
       state.records.push(record);
       layerCounts.set(record.layerIndex, (layerCounts.get(record.layerIndex) || 0) + 1);
     });
@@ -543,8 +621,11 @@ async function loadModel(message) {
     }
     refreshVisibleBounds(); $('enterImmersive').disabled = false;
     state.loaded = true; state.loading = false;
-    applyMode(state.mode); updateSection(); fitAll(state.view);
-    if (bounds().isEmpty()) fitBox(bounds(false));
+    applyMode(state.mode); updateSection();
+    if (!loadSavedViews(activeId)) {
+      chooseView('iso');
+      if (bounds().isEmpty()) fitBox(bounds(false), 'iso');
+    }
     $('loading').hidden = true;
     $('status').textContent = t('status', format(state.records.length), format(Math.round(triangles)));
     warn(warnings, diagnostics); renderTree(); post({ type: 'modelLoaded', count: state.records.length });
@@ -565,6 +646,7 @@ function wireEvents() {
   $('displayMode').onchange = event => applyMode(event.target.value);
   for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => chooseView(b.dataset.view);
   const menu = $('viewMenu');
+  $('savedViews').onchange = e => { restoreView(Number(e.target.value)); menu.open = false; };
   for (const b of menu.querySelectorAll('[data-projection]')) b.onclick = () => {
     if ((b.dataset.projection === 'parallel') !== state.ortho) toggleProjection();
     menu.open = false; menu.querySelector('summary').focus();
@@ -647,7 +729,7 @@ function wireEvents() {
 function dispose() {
   if (state.disposed) return;
   state.disposed = true; loadSequence++; loadAbort?.abort(); clearTimeout(loadTimer);
-  clearModel(); treeObserver?.disconnect(); controls?.dispose(); resizeObserver?.disconnect();
+  clearModel(); penPass?.dispose(); treeObserver?.disconnect(); controls?.dispose(); resizeObserver?.disconnect();
   scene?.environment?.dispose(); ground?.geometry.dispose(); ground?.material.dispose();
   grid?.geometry.dispose(); grid?.material.dispose(); renderer?.dispose();
 }
