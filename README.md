@@ -2,11 +2,11 @@
 
 Select a Rhino `.3dm` file in Windows File Explorer and press **Space**. Rhino3DQL opens an interactive, read-only QuickLook preview that runs offline without a Rhino installation.
 
-[Download v0.1.0 (.qlplugin)](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.1.0/QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin) · [Installation](#install) · [简体中文](README.zh-CN.md)
+[Download v0.2.6 Beta (.qlplugin)](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [Installation](#install) · [简体中文](README.zh-CN.md)
 
 ## Inside the preview
 
-These screenshots show the **v0.2.6 development build**. The public download is v0.1.0.
+Japanese Village in **v0.2.6 Beta**.
 
 [![Aerial view of the village, mountain river and Layers panel](docs/screenshots/rendered-overview.png)](docs/screenshots/rendered-overview.png)
 
@@ -39,46 +39,47 @@ Orbit the village, toggle its layers, or recall a camera from **Named views**. S
 2. Choose **Install**, then restart QuickLook.
 3. Select a `.3dm` file and press **Space** to preview it. [Try the demo model](Samples/Rhino-Preview-Demo.3dm).
 
-Requires Windows 10 or 11, .NET Framework 4.8+, WebView2 Evergreen Runtime and WebGL 2. If the original viewer also handles `.3dm` files, disable it in QuickLook to use Rhino3DQL. The v0.1.1 beta is suspended. [Release notes](docs/RELEASE-NOTES.md)
+Requires Windows 10 or 11, .NET Framework 4.8+, WebView2 Evergreen Runtime and WebGL 2. If the original viewer also handles `.3dm` files, disable it in QuickLook to use Rhino3DQL. [Release notes](docs/RELEASE-NOTES.md)
 
 <details>
 <summary>Shortcuts, file support and build instructions</summary>
 
 ## Display-mesh limitation
 
-rhino3dm/openNURBS is a geometry/file-reading library, not the full Rhino meshing kernel. Breps and extrusions require display meshes saved in the document. If they are missing, open the model in Rhino, switch to a shaded/rendered viewport, wait for it to finish and save without `Save small`/geometry-only options.
+The viewer reads the mesh saved for each Brep face and extrusion. A face without a mesh is skipped, so a solid can appear incomplete. To restore it, open the file in Rhino, switch to Shaded or Rendered, wait for the surfaces to appear, and save with render meshes included. Rhino’s `SaveSmall` command omits those meshes. [Rhino command reference](https://docs.mcneel.com/rhino/9/help/en-us/commandlist/command_list.htm#SaveSmall)
 
-Other limits:
-
-- Maximum file size: 512 MiB. Dense SubD and large assemblies can consume substantial memory.
-- Rhino 5–8-format samples have been exercised. Rhino 9, linked blocks, complex nested blocks and all SubD variants are not verified.
-- Materials are approximated by the viewer. External texture references and external linked files are not read. Renderer-specific materials/lighting are not reproduced.
-- Section planes do not cap the cut. Bounding boxes use converted display geometry and are not precision CAD measurements.
-- Model objects may be expanded during conversion; the object list is not a full Rhino assembly tree.
-- x86/x64/ARM64 WebView2 loaders are included, but all Windows architectures, Store deployment and plugin coexistence still need testing.
+- **File size.** The input limit is 512 MiB. Dense SubD geometry and large assemblies can need substantially more memory than the file size.
+- **File versions.** Earlier browser tests covered Rhino 5–8 samples. The v0.2.6 packaged viewer also opened a Rhino 9-format village model on Windows. Coverage of linked blocks, complex nested blocks and SubD variants is incomplete.
+- **Appearance.** The viewer uses embedded materials and textures where supported, with its own lighting. External texture files and linked model files are skipped. Glass, shadows and renderer-specific materials can look different in Rhino.
+- **Inspection.** Section cuts are uncapped. Dimensions are bounding boxes of converted display geometry. Blocks can expand into several preview objects, so object counts can differ from Rhino’s.
+- **Windows.** The package includes x86, x64 and ARM64 WebView2 loaders. Store deployment, plugin coexistence and native installation across all three architectures still need testing.
 
 ## Shortcuts
 
-| Input | Action |
+| Input | Action in the viewport |
 |---|---|
-| Left drag / right drag / wheel | Orbit / pan / zoom |
-| Double-click geometry | Focus that geometry |
-| F | Fit visible geometry |
-| 1 / 2 / 3 / 4 | Isometric / front / right / top |
-| O | Orthographic/perspective |
-| W / C | Wireframe/original; automatic colors/original |
-| T / I / S | Structure panel / isolate / section |
-| Space / Esc / F11 | Close preview / close preview / QuickLook fullscreen |
+| Left drag | Orbit in Perspective or a saved view. Pan in the standard Top, Front and Right views. |
+| Right drag / wheel | Pan / zoom |
+| Double-click geometry / F | Frame the clicked geometry / fit all visible geometry |
+| 1 / 2 / 3 / 4 | Perspective / Front / Right / Top |
+| O | Toggle parallel and perspective projection |
+| W / C | Toggle Wireframe / Object colors. Press the same key again to return to Rendered. |
+| T / I / S | Show or hide panels / isolate the selected object / toggle section clipping |
+| Ctrl+Shift+S | Open **Save image**, including in immersive view |
+| Space / Esc | Close the preview when the viewport has focus |
+| F11 | Request QuickLook fullscreen |
+
+**Esc** first dismisses the active dialog, view menu or Named views panel, leaves immersive view, or releases focus from an input. In the Layers and Objects lists, **↑ / ↓** move between rows and **Home / End** jump to the first or last row.
 
 ## Build
 
-Use Windows and the .NET 8 SDK. The browser assets are already built:
+On Windows, use the .NET 8 SDK or a compatible newer SDK. The default build uses the checked-in browser assets and targets .NET Framework 4.8.
 
 ```powershell
 powershell -NoProfile -File .\build-plugin.ps1
 ```
 
-To rebuild browser code too, install Node.js 20+:
+To regenerate the viewer bundle and bundled rhino3dm assets, install Node.js 20+ with npm and run the following command.
 
 ```powershell
 powershell -NoProfile -File .\build-plugin.ps1 -RebuildWeb
@@ -86,11 +87,11 @@ powershell -NoProfile -File .\build-plugin.ps1 -RebuildWeb
 
 The package is written to `dist/`. The build-time `lib/QuickLook.Common.dll` is not shipped into the user's QuickLook installation.
 
-The supplied GitHub Actions workflow builds the plugin on Windows and runs the host transfer tests. Windows build and host-transfer checks run in GitHub Actions; interactive desktop validation is a separate check.
+On pushes to main, pull requests and manual runs, GitHub Actions runs the host transfer tests on Windows, builds the plugin and uploads the package. The packaged WebView2 interaction and image export checks run separately. [Windows workflow](.github/workflows/build.yml)
 
 ## Validation and contribution
 
-See [VALIDATION.md](VALIDATION.md) and [recorded results](docs/validation-results/). These results distinguish browser/transport tests from Windows integration testing.
+See the [v0.2.6 validation record](VALIDATION.md) for Windows package tests, earlier browser results and remaining coverage.
 
 For bugs, include reproduction steps and error text. If needed, provide a minimal, non-confidential model. Improvements to English localization, Windows compatibility and large-model handling are welcome.
 
@@ -100,12 +101,12 @@ For bugs, include reproduction steps and error text. If needed, provide a minima
 
 Community fork of [Lech-S’s Rhino viewer](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer), with English and Simplified Chinese interfaces.
 
-Original plugin code is GPL-3.0-or-later; see [LICENSE](LICENSE). Third-party components retain their own licenses in [LICENSES](LICENSES).
+Plugin code is licensed under GPL-3.0-or-later. [License](LICENSE). Third-party components retain their own licenses in [LICENSES](LICENSES).
 
-- QuickLook plugin interface: [QL-Win/QuickLook](https://github.com/QL-Win/QuickLook).
-- Integration approach reference: [Mostafa214/QuickLook.Plugin.StepViewer](https://github.com/Mostafa214/QuickLook.Plugin.StepViewer).
-- Geometry reader: [mcneel/rhino3dm](https://github.com/mcneel/rhino3dm), 8.35.0.
-- Renderer and 3DM loader: [Three.js](https://github.com/mrdoob/three.js), 0.186.1.
-- WebView2 SDK: 1.0.2592.51.
+- QuickLook plugin interface, [QL-Win/QuickLook](https://github.com/QL-Win/QuickLook).
+- Integration reference, [Mostafa214/QuickLook.Plugin.StepViewer](https://github.com/Mostafa214/QuickLook.Plugin.StepViewer).
+- Geometry reader, [mcneel/rhino3dm](https://github.com/mcneel/rhino3dm), 8.35.0.
+- Renderer and 3DM loader, [Three.js](https://github.com/mrdoob/three.js), 0.186.1.
+- WebView2 SDK, 1.0.2592.51.
 
-The checked-in QuickLook.Common reference was obtained from the referenced StepViewer repository and is used only for compilation. Its source is available through QuickLook; it is covered by the bundled QuickLook GPL license. `Samples/Rhino-Preview-Demo.3dm` is a generated demonstration, not a user production model.
+The build uses a QuickLook.Common reference from StepViewer. QuickLook supplies that DLL at runtime. The repository includes its provenance, checksum and license, plus a generated demonstration model. [Reference details](lib/README.md) · [QuickLook license](LICENSES/QuickLook-GPL-3.0.txt) · [Demo model](Samples/README.md)

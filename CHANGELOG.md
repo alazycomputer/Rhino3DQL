@@ -1,5 +1,10 @@
 # Changelog
 
+## Rhino3DQL 0.2.6 Beta
+
+- Added viewport export to PNG, JPEG and TIFF with resolution and JPEG quality controls.
+- Added adjustable Pen line weight, sun direction controls and a docked Named views panel. Moved selected-object information to the lower left of the viewport.
+
 ## Rhino3DQL 0.2.4 — development preview
 
 - Restore the active 3DM viewport and named cameras, including parallel and offset perspective projections.

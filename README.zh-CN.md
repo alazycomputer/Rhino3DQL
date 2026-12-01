@@ -1,20 +1,20 @@
-# Rhino3DQL v0.1（测试版）
+# Rhino3DQL v0.2.6 Beta
 
-> **v0.1.1 测试版已暂停发布。** 当前可用的 QuickLook 插件包为 [v0.1.0（.qlplugin）](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.1.0/QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin)。此版本会与原中文版插件并存。
+> [下载 v0.2.6 Beta（.qlplugin）](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [版本说明](docs/RELEASE-NOTES.md)
 
 基于 [Lech-S 原版 v1.0.2](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer)。默认跟随 Windows 界面语言，也可在工具栏选择 English 或简体中文。切换语言会重新载入模型并重置视图，语言选择会保留。若 QuickLook 仍打开原版，请停用原版后再试。
 
 在 Windows 资源管理器中选中 `.3dm` 文件，按空格打开三维预览。参考 StepViewer 的 QuickLook + WebView2 集成思路，采用独立实现的 C# 宿主和界面，使用 McNeel 官方 rhino3dm 与 Three.js Rhino3dmLoader 读取模型。
 
-v0.2.1 开发版在工具栏中新增**沉浸视图**。预览会铺满当前显示器，并支持旋转、平移和缩放。点击**退出沉浸视图**或按 **Esc** 可返回原来的模型与视角。
+工具栏提供**沉浸视图**。预览会铺满当前显示器，并支持旋转、平移和缩放。点击**退出沉浸视图**或按 **Esc** 可返回原来的模型与视角。
 
-v0.2.4 开发版会恢复文件中保存的当前视口。点击右侧的**命名视图**可切换已保存的视口和命名视图。没有可用相机时自动缩放至模型范围。在显示模式中选择**钢笔**，可在浅色背景上查看可见轮廓与锐边，并通过**线宽**滑块调整笔画。**太阳**面板可调整光照方位角和高度角。
+本版会恢复文件中保存的当前视口。点击右侧的**命名视图**可切换已保存的视口和命名视图。没有可用相机时自动缩放至模型范围。在显示模式中选择**钢笔**，可在浅色背景上查看可见轮廓与锐边，并通过**线宽**滑块调整笔画。**太阳**面板可调整光照方位角和高度角。
 
 点击**保存图像**（Ctrl+Shift+S）可将当前视图保存到模型所在文件夹。支持 PNG、JPEG 和无损 TIFF，可选择输出分辨率和 JPEG 质量。文件名含原模型名称和本地日期时间。
 
 ## 包内文件
 
-- `QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin`：已经编译、可直接安装的插件。
+- `QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin`：已经编译、可直接安装的插件。
 - 仓库根目录：完整的插件和查看器源代码、离线资源、构建说明、第三方许可。
 - `Samples/Rhino-Preview-Demo.3dm`：带中文对象名称、嵌套图层、隐藏图层、曲线的 Rhino 8 格式测试模型。
 - `VALIDATION.md`：已完成的验证和未验证的部分。
@@ -35,7 +35,7 @@ v0.2.4 开发版会恢复文件中保存的当前视口。点击右侧的**命�
 - 细化模型传输与解码资源的错误提示，并在界面副标题显示 v1.0.1。
 - 版本化页面及脚本地址，避免升级后继续使用旧版页面资源。
 
-升级方法：解压本包，保持 QuickLook 运行，在资源管理器中选中新的 `.qlplugin` 按空格，点击安装/更新，然后**完全退出并重新启动 QuickLook**。预览窗口左上角副标题应含 **v0.1**。
+升级方法：保持 QuickLook 运行，在资源管理器中选中新的 `.qlplugin` 按空格，点击安装/更新，然后**完全退出并重新启动 QuickLook**。
 
 微软对虚拟主机映射与资源请求事件的说明：
 https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/webresourcerequested
@@ -44,7 +44,7 @@ https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/webresourcerequ
 
 运行环境：Windows 10/11、QuickLook、.NET Framework 4.8 或更高版本、Microsoft Edge WebView2 Evergreen Runtime、支持 WebGL 2 的显卡/驱动。不要求安装 Rhino，也不要求安装 Node.js、.NET SDK 或其他开发工具。
 
-1. 将本压缩包完整解压。
+1. 下载上方的原生 `.qlplugin` 安装包。
 2. 启动 QuickLook，确认系统托盘有它的图标。
 3. 在**资源管理器**中选中 `.qlplugin` 文件，按空格。
 4. 在弹出的插件安装窗口中点 `Install / 安装`。
@@ -75,20 +75,21 @@ https://developer.microsoft.com/microsoft-edge/webview2/
 
 | 操作 | 功能 |
 |---|---|
-| 鼠标左键拖动 | 旋转模型 |
+| 鼠标左键拖动 | 在透视或保存的视图中旋转；标准顶、前、右视图中平移 |
 | 鼠标右键拖动 | 平移模型 |
 | 滚轮 | 缩放 |
 | 单击模型或对象列表 | 选择对象 |
 | 双击模型 | 聚焦点击的几何对象 |
 | F | 适应当前可见模型 |
-| 1 / 2 / 3 / 4 | 等轴 / 前 / 右 / 顶视图 |
+| 1 / 2 / 3 / 4 | 透视 / 前 / 右 / 顶视图 |
 | O | 切换正交/透视 |
-| W | 切换线框/原始模式 |
-| C | 切换彩色/原始模式 |
+| W | 切换线框/渲染模式 |
+| C | 切换对象色/渲染模式 |
 | T | 显示/收起结构列表 |
 | I | 切换选中对象独显 |
 | S | 切换剖切 |
-| 空格 / Esc | 关闭 QuickLook 预览 |
+| Ctrl+Shift+S | 保存当前视图图像（沉浸视图中也可使用） |
+| 空格 / Esc | 视口有焦点时关闭预览；Esc 优先关闭对话框、菜单、命名视图面板或退出沉浸视图 |
 | F11 | 切换 QuickLook 全屏 |
 
 输入搜索文字时空格仍用于输入。搜索框内按 Esc 先结束输入焦点，再按一次可关闭预览。对象列表展示转换后的可预览几何对象；块会展开显示，列表不等同于 Rhino 原始装配树。
@@ -97,14 +98,14 @@ https://developer.microsoft.com/microsoft-edge/webview2/
 
 rhino3dm/openNURBS 是文件和几何读取库，不包含完整 Rhino 建模内核。当前插件依赖 3DM 中保存的显示网格来显示 Brep 和 Extrusion，不能替代 Rhino 对任意 NURBS 实时网格化。
 
-在 Rhino 中打开模型，切换到**着色**或**渲染**视图，等待模型显示完整，再保存。保存选项中不要启用 **Save small / 仅保存几何体 / 不保存渲染网格** 一类选项（具体名称随 Rhino 版本和语言变化）。然后关闭 QuickLook 预览并重新按空格。
+在 Rhino 中打开模型，切换到**着色**或**渲染**视图，等待模型显示完整，再保存。保存选项中不要启用 **Save small / 不保存渲染网格** 一类选项（具体名称随 Rhino 版本和语言变化）。然后关闭 QuickLook 预览并重新按空格。
 
 若模型只有曲线和点，正常预览时不会自动生成曲面。空文件、损坏文件和不受支持的几何对象会给出说明。
 
 ## 边界与限制
 
-- 已验证的文件版本为 Rhino 5、6、7、8 格式样例；Rhino 9 和其他版本未验证。
-- 默认最大文件 512 MB。复杂块、高密度 SubD 和大网格可能仍占用较多内存并导致延迟。
+- 早期浏览器测试使用了 Rhino 5–8 格式样例。v0.2.6 已在 Windows 上打开一个 Rhino 9 格式的村庄模型；复杂嵌套块、链接块和各类 SubD 仍缺少完整验证。
+- 默认最大文件 512 MiB。复杂块、高密度 SubD 和大网格可能仍占用较多内存并导致延迟。
 - 基础材质、嵌入贴图和对象色的转换由官方读取组件完成；不保证还原 Rhino 各渲染插件的专有材质、外部贴图、灯光和环境。本插件使用独立的预览照明。
 - 不读取磁盘上的外部贴图或外部链接文件；缺失资源会提示或忽略。
 - 不提供建模、修改文件、真实物性计算、Brep 精确测量、尺寸标注/布局打印或 Grasshopper 执行。

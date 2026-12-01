@@ -1,4 +1,12 @@
-# v1.0.2 验证记录
+# Rhino3DQL validation
+
+## v0.2.6 Beta
+
+- The Windows host transfer suite passed all 17 assertions. Both saved-camera parser tests passed.
+- A Windows WPF/WebView2 host loaded the packaged plugin with a scratch copy of a Rhino 9-format village model. PNG, JPEG and TIFF decoded at the requested dimensions. The suite exercised 0.5× through 3× output, JPEG quality, Pen capture, camera preservation and retry after an unavailable destination. The source file hash stayed the same.
+- The screenshots show the plugin in QuickLook. The automated export tests use a separate host. Install/upgrade behavior, host-level Space/Esc/F11 handling, Store deployment and native operation across x86, x64 and ARM64 still need a dedicated test matrix.
+
+[Transfer suite](tests/ModelTransferTests.cs) · [Camera suite](tests/saved-views.test.mjs) · [Packaged export suite](tests/SnippetExportTests.ps1) · [Earlier browser and transfer results](docs/validation-results/)
 
 ## Development build 0.2.4
 
@@ -8,7 +16,11 @@
 - Exercised files without stored views and a named asymmetric perspective camera. Those cases opened at Zoom Extents and the saved perspective projection respectively.
 
 
-## 已完成
+## Historical upstream validation (v1.0.2)
+
+The following Chinese-language record describes the upstream test environment and its coverage at the time.
+
+### 已完成
 
 - 使用 .NET 8 Roslyn 编译器、.NET Framework 4.8 参考程序集、实际 QuickLook.Common.dll 和 WebView2 程序集编译 C# 插件：通过，无编译警告。
 - 在 Chromium 134 无头浏览器中实际运行打包后的网页、rhino3dm WASM 和 Three.js；使用软件 WebGL 渲染。
@@ -31,7 +43,7 @@
 - 验证彩色模式的 `C` 快捷键、对象列表色块、与剖切的配合。
 - 在 McNeel 的混合类型样例中验证网格/曲线/点云分色及原始材质恢复。
 
-## 尚未验证
+### 上游 v1.0.2 当时尚未验证
 
 - 当前执行环境不是 Windows：未在真实 QuickLook 进程中进行插件安装、WPF/WebView2 嵌入、空格/Esc 关闭及 F11 全屏的端到端实机测试。
 - .NET SDK 的完整 MSBuild 命令在当前执行环境因进程信息接口不可用而未运行；交付 DLL 使用上述 Roslyn 直接编译路径构建。Windows 构建脚本和项目文件已提供，仍需在 Windows 上复核。

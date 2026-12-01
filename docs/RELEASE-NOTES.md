@@ -1,4 +1,18 @@
-# Rhino3DQL v0.1
+# Release notes
+
+## Rhino3DQL v0.2.6 Beta
+
+Preview Rhino models in Windows File Explorer with QuickLook. This release adds a Rhino-style viewport with nine display modes, adjustable Pen line weight, saved cameras, sun direction controls and borderless immersive view.
+
+- Inspect layers and objects, isolate a selection, or clip the model along X, Y or Z.
+- Use **Save image** or **Ctrl+Shift+S** to export PNG, JPEG or TIFF beside the model. Choose 0.5×, 1×, 2× or 3× resolution within the graphics device limits. JPEG also has a quality setting.
+- Brep faces and extrusions need saved display meshes. A Rhino 9-format model was exercised in the packaged Windows viewer. Linked models, advanced materials and cross-architecture installation have limited coverage.
+
+**Install or update.** Select `QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin` in File Explorer, press **Space** with QuickLook running, choose **Install**, then restart QuickLook.
+
+[Gallery and shortcuts](https://github.com/ferelvishal/Rhino3DQL/blob/v0.2.6/README.md) · [Validation](https://github.com/ferelvishal/Rhino3DQL/blob/v0.2.6/VALIDATION.md)
+
+## Rhino3DQL v0.1
 
 > **Release status:** v0.1.1 Beta has been withdrawn. The installation and validation notes below apply to the [v0.1.0 QuickLook package](https://github.com/ferelvishal/Rhino3DQL/releases/tag/v0.1.0).
 
