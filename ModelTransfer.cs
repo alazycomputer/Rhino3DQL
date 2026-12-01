@@ -4,7 +4,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace QuickLook.Plugin.Rhino3dmViewer
+namespace QuickLook.Plugin.Rhino3DQL
 {
     // Transport only: no WPF/WebView2 dependency, so this code can be exercised separately.
     internal sealed class ModelTransfer : IDisposable
@@ -28,28 +28,28 @@ namespace QuickLook.Plugin.Rhino3dmViewer
             if (Length == 0 || Length > MaximumBytes)
             {
                 stream.Dispose();
-                throw new IOException("模型文件为空，或超过本版支持的 512 MB。");
+                throw new IOException(PreviewLanguage.EmptyOrLarge);
             }
         }
 
         public async Task<ModelChunk> ReadNextAsync(long offset)
         {
             if (disposed) throw new ObjectDisposedException("ModelTransfer");
-            if (reading) throw new InvalidOperationException("上一个模型分块尚未读取完成。");
-            if (offset != nextOffset) throw new InvalidDataException("模型分块顺序不一致，请重新载入。");
-            if (offset >= Length) throw new InvalidDataException("模型数据已经传输完成。");
+            if (reading) throw new InvalidOperationException(PreviewLanguage.ChunkBusy);
+            if (offset != nextOffset) throw new InvalidDataException(PreviewLanguage.WrongOrder);
+            if (offset >= Length) throw new InvalidDataException(PreviewLanguage.AlreadyComplete);
             reading = true;
             CancellationToken ct = cancellation.Token;
             try
             {
-                if (stream.Length != Length) throw new IOException("模型文件在预览期间发生变化，请重新载入。");
+                if (stream.Length != Length) throw new IOException(PreviewLanguage.FileChanged);
                 int wanted = (int)Math.Min(ChunkBytes, Length - offset);
                 byte[] buffer = new byte[wanted];
                 int received = 0;
                 while (received < wanted)
                 {
                     int count = await stream.ReadAsync(buffer, received, wanted - received, ct).ConfigureAwait(false);
-                    if (count == 0) throw new EndOfStreamException("模型文件未能完整读取，请确认文件已下载到本机。");
+                    if (count == 0) throw new EndOfStreamException(PreviewLanguage.ReadIncomplete);
                     received += count;
                 }
                 ct.ThrowIfCancellationRequested();

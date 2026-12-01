@@ -1,5 +1,12 @@
 # Changelog
 
+## Rhino3DQL 0.1.0 — preview
+
+- Forked upstream v1.0.2 and added English and Simplified Chinese across the preview and Windows host.
+- Added a persistent language picker with Windows UI language detection. See [release notes](docs/RELEASE-NOTES.md).
+
+# Upstream history
+
 ## 1.0.2 — preview
 
 - Add deterministic per-object colors for meshes, curves and points/point clouds.

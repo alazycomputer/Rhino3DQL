@@ -1,15 +1,17 @@
-# QuickLook Rhino 3DM 预览插件 v1.0.2（测试版）
+# Rhino3DQL v0.1（测试版）
+
+基于 [Lech-S 原版 v1.0.2](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer)。默认跟随 Windows 界面语言，也可在工具栏选择 English 或简体中文。切换语言会重新载入模型并重置视图，语言选择会保留。若 QuickLook 仍打开原版，请停用原版后再试。
 
 在 Windows 资源管理器中选中 `.3dm` 文件，按空格打开三维预览。参考 StepViewer 的 QuickLook + WebView2 集成思路，采用独立实现的 C# 宿主和界面，使用 McNeel 官方 rhino3dm 与 Three.js Rhino3dmLoader 读取模型。
 
 ## 包内文件
 
-- `QuickLook.Plugin.Rhino3dmViewer_v1.0.2.qlplugin`：已经编译、可直接安装的插件。
+- `QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin`：已经编译、可直接安装的插件。
 - 仓库根目录：完整的插件和查看器源代码、离线资源、构建说明、第三方许可。
 - `Samples/Rhino-Preview-Demo.3dm`：带中文对象名称、嵌套图层、隐藏图层、曲线的 Rhino 8 格式测试模型。
 - `VALIDATION.md`：已完成的验证和未验证的部分。
 
-## v1.0.2 新增彩色模式
+## 上游 v1.0.2 新增彩色模式
 
 - 工具栏新增“彩色”，自动按对象分配不同的颜色；快捷键 `C` 在彩色/原始间切换。
 - 网格、可读取的曲面/实体、曲线、点云都参与分色。对象列表的色块与彩色模式保持一致。
@@ -17,7 +19,7 @@
 - 彩色模式使用预览材质，不写回 3DM；切回“原始”恢复原材质/显示色。
 - 彩色模式可以与剖切、选择和显隐配合使用。大量对象的颜色可能较为接近，可配合对象名称、选择框及独显辨认。
 
-## v1.0.1 修复内容
+## 上游 v1.0.1 修复内容
 
 - 修复 `Failed to fetch`：上一版将模型响应放在静态资源映射的同一虚拟主机下，但 WebView2 不会为已映射的虚拟主机触发 `WebResourceRequested`，导致模型响应没有送达。
 - 模型改为由 QuickLook 宿主通过 WebMessage 分块传输；每块 384 KB，并由查看器确认后再传下一块。模型不再通过虚拟网址读取，也不暴露任意本地路径。
@@ -25,7 +27,7 @@
 - 细化模型传输与解码资源的错误提示，并在界面副标题显示 v1.0.1。
 - 版本化页面及脚本地址，避免升级后继续使用旧版页面资源。
 
-升级方法：解压本包，保持 QuickLook 运行，在资源管理器中选中新的 `.qlplugin` 按空格，点击安装/更新，然后**完全退出并重新启动 QuickLook**。预览窗口左上角副标题应含 **v1.0.2**。
+升级方法：解压本包，保持 QuickLook 运行，在资源管理器中选中新的 `.qlplugin` 按空格，点击安装/更新，然后**完全退出并重新启动 QuickLook**。预览窗口左上角副标题应含 **v0.1**。
 
 微软对虚拟主机映射与资源请求事件的说明：
 https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/webresourcerequested
@@ -107,11 +109,11 @@ rhino3dm/openNURBS 是文件和几何读取库，不包含完整 Rhino 建模内
 如果一直显示文件信息而没有打开插件，先确认安装完成后重启了 QuickLook，并用随包样例测试；若有其他 3DM 预览插件，暂时退出 QuickLook 并停用其他同格式插件再试。
 
 宿主启动错误日志位于：
-`%LOCALAPPDATA%\QuickLook\Rhino3dmViewer\viewer.log`
+`%LOCALAPPDATA%\QuickLook\Rhino3DQL\viewer.log`
 
 若渲染进程崩溃，先更新 WebView2 Runtime 和显卡驱动，再关闭预览重试。
 
-卸载：退出 QuickLook，在其用户插件目录中删除 **QuickLook.Plugin.Rhino3dmViewer** 文件夹，然后重启 QuickLook。安装版的常见目录是 `%APPDATA%\pooi.moe\QuickLook\QuickLook.Plugin\`；便携版和商店版目录以 QuickLook 的数据位置为准。不要删除其他插件目录。
+卸载：退出 QuickLook，在其用户插件目录中删除 **QuickLook.Plugin.Rhino3DQL** 文件夹，然后重启 QuickLook。安装版的常见目录是 `%APPDATA%\pooi.moe\QuickLook\QuickLook.Plugin\`；便携版和商店版目录以 QuickLook 的数据位置为准。不要删除其他插件目录。
 
 ## 开发与重新构建
 
@@ -144,4 +146,4 @@ powershell -NoProfile -File .\build-plugin.ps1 -RebuildWeb
 本插件原创代码采用 GPL-3.0-or-later。第三方组件保持各自许可，详见 `LICENSES/`。这是独立社区插件，不是 McNeel、QuickLook 或微软官方产品。
 
 
-GitHub 发布页：https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer/releases
+GitHub 发布页：https://github.com/ferelvishal/Rhino3DQL/releases

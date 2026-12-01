@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using QuickLook.Plugin.Rhino3dmViewer;
+using QuickLook.Plugin.Rhino3DQL;
 
 internal static class ModelTransferTests
 {

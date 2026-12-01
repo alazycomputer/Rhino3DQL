@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { initializeLanguagePicker, locale, t } from './language.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -26,13 +27,13 @@ function setProgress(title, detail, progress) {
 }
 function errorMessage(message) {
   if (typeof message === 'string') return message;
-  return message?.error?.message || message?.message || '文件解析失败或此文件包含尚不支持的几何类型。';
+  return message?.error?.message || message?.message || t('parseError');
 }
 function showError(message) {
   $('loading').hidden = true; $('error').hidden = false;
   $('errorDetail').textContent = errorMessage(message);
   state.loading = false; state.loaded = false;
-  $('status').textContent = '3DM v1.0.2 · 预览失败 · 可关闭后重试';
+  $('status').textContent = t('previewFailed');
   post({ type: 'error', message: errorMessage(message) });
 }
 function warn(messages) {
@@ -92,7 +93,7 @@ function initRenderer() {
   grid.material.transparent = true; grid.material.opacity = .19; grid.material.depthWrite = false;
   scene.add(grid);
   resizeObserver = new ResizeObserver(resize); resizeObserver.observe(viewport);
-  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); showError('显卡渲染上下文已丢失。请关闭预览后重试。'); });
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); showError(t('contextLost')); });
   let down = null;
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, button: e.button }; });
   renderer.domElement.addEventListener('pointerup', e => {
@@ -185,7 +186,7 @@ function selectRecord(record) {
     const box = new THREE.Box3().setFromObject(record.object);
     selectionBox = new THREE.Box3Helper(box, 0x77c7b4); scene.add(selectionBox);
     const size = box.getSize(new THREE.Vector3()).divideScalar(state.scale);
-    $('selection').textContent = `${record.name}  ·  ${record.type}  ·  包围盒 ${dimensions(size)}`;
+    $('selection').textContent = t('selection', record.name, record.type, dimensions(size));
   } else if (state.isolated) {
     state.isolated = false; $('isolate').classList.remove('active'); updateVisibility();
   }
@@ -268,10 +269,10 @@ function toggleProjection() {
   state.ortho = !state.ortho; controls.dispose(); camera = createCamera(); camera.position.copy(position);
   controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = .12;
   controls.target.copy(target); controls.addEventListener('change', invalidate);
-  $('projection').textContent = state.ortho ? '正交' : '透视'; fitAll();
+  $('projection').textContent = state.ortho ? t('parallel') : t('perspective'); fitAll();
 }
-function dimensions(v) { return `${format(v.x)} × ${format(v.y)} × ${format(v.z)}${state.unit ? ' ' + state.unit : ' 模型单位'}`; }
-function format(n) { return n.toLocaleString('zh-CN', { maximumFractionDigits: Math.abs(n) < 1 ? 3 : 2 }); }
+function dimensions(v) { return `${format(v.x)} × ${format(v.y)} × ${format(v.z)}${state.unit ? ' ' + state.unit : t('modelUnits')}`; }
+function format(n) { return n.toLocaleString(locale, { maximumFractionDigits: Math.abs(n) < 1 ? 3 : 2 }); }
 function unitLabel(settings) {
   const u = settings?.modelUnitSystem;
   const values = { 1: 'μm', 2: 'mm', 3: 'cm', 4: 'm', 5: 'km', 8: 'in', 9: 'ft', 10: 'mi' };
@@ -289,7 +290,7 @@ function renderTree() {
     const row = document.createElement('div'); row.className = 'tree-row'; row.setAttribute('role', 'treeitem');
     row.classList.toggle('off', !item.on); row.classList.toggle('selected', state.tab === 'objects' && item === state.selected);
     const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = item.on;
-    checkbox.setAttribute('aria-label', '显示 ' + item.name);
+    checkbox.setAttribute('aria-label', t('showObject') + item.name);
     checkbox.addEventListener('change', () => { item.on = checkbox.checked; updateVisibility(); });
     const swatch = document.createElement('span'); swatch.className = 'swatch';
     const color = item.color;
@@ -314,8 +315,8 @@ function renderTree() {
     count.textContent = state.tab === 'layers' ? String(state.records.filter(r => r.layerIndex === item.index).length) : item.type;
     row.append(checkbox, swatch, name, count); tree.append(row);
   }
-  if (!filtered.length) { const empty = document.createElement('p'); empty.className = 'tree-empty'; empty.textContent = state.loaded ? '没有匹配的条目' : '载入模型后显示图层和对象'; tree.append(empty); }
-  $('treeNote').textContent = filtered.length > 1200 ? `显示前 1200 项，共 ${filtered.length} 项；可搜索缩小范围` : `${filtered.length} 个${state.tab === 'layers' ? '图层' : '可预览对象'}`;
+  if (!filtered.length) { const empty = document.createElement('p'); empty.className = 'tree-empty'; empty.textContent = state.loaded ? t('noMatches') : t('treeWaiting'); tree.append(empty); }
+  $('treeNote').textContent = filtered.length > 1200 ? t('limit', format(filtered.length)) : t(state.tab === 'layers' ? 'layerCount' : 'objectCount', format(filtered.length));
 }
 function clearModel() {
   selectRecord(null); state.isolated = false;
@@ -337,14 +338,14 @@ async function loadModel(message) {
   const sequence = ++loadSequence;
   loadAbort?.abort(); loadAbort = new AbortController();
   clearTimeout(loadTimer); clearModel();
-  lastLoad = message; state.filename = message.filename || 'Rhino 模型.3dm'; state.bytes = message.bytes || 0;
+  lastLoad = message; state.filename = message.filename || t('fallbackName'); state.bytes = message.bytes || 0;
   state.loading = true; $('loading').hidden = false; $('error').hidden = true; $('warnings').hidden = true;
   $('filename').textContent = state.filename; $('filename').title = state.filename;
-  $('subtitle').textContent = 'RHINO 3DM · v1.0.2 · OFFLINE PREVIEW';
-  $('status').textContent = '读取模型…';
-  setProgress('读取 3DM 文件', '文件仅在本机解析，不上传到网络。', 18);
+  $('subtitle').textContent = t('brand');
+  $('status').textContent = t('reading');
+  setProgress(t('readFile'), t('localOnly'), 18);
   loadTimer = setTimeout(() => {
-    if (sequence === loadSequence && state.loading) setProgress('模型仍在解析', '大文件、复杂块或高密度 SubD 需要更多时间。可关闭预览取消。', 65);
+    if (sequence === loadSequence && state.loading) setProgress(t('stillLoading'), t('largeModels'), 65);
   }, 25000);
   let loadingStage = 'model';
   try {
@@ -352,21 +353,21 @@ async function loadModel(message) {
     if (message.transport === 'host-chunks') {
       data = await readHostModel(message, {
         signal: loadAbort.signal,
-        progress: (received, total) => setProgress('从 QuickLook 读取模型', `${format(received / 1048576)} / ${format(total / 1048576)} MB · 本机分块传输`, 18 + received / total * 25)
+        progress: (received, total) => setProgress(t('readHost'), t('transferProgress', format(received / 1048576), format(total / 1048576)), 18 + received / total * 25)
       });
     } else {
       // Browser-only development/tests. Installed QuickLook uses host-chunks exclusively.
       const response = await fetch(message.url, { signal: loadAbort.signal, cache: 'no-store' });
-      if (!response.ok) throw new Error(`无法读取模型文件（${response.status}）。请确认文件仍在原位置且已下载到本机。`);
+      if (!response.ok) throw new Error(t('readFailed', response.status));
       data = await response.arrayBuffer();
     }
     if (sequence !== loadSequence) return;
     const signature = new TextDecoder().decode(new Uint8Array(data, 0, Math.min(32, data.byteLength)));
-    if (!signature.startsWith('3D Geometry File Format')) throw new Error('此文件没有有效的 Rhino 3DM 文件头。');
+    if (!signature.startsWith('3D Geometry File Format')) throw new Error(t('badHeader'));
     const archiveVersion = Number(signature.slice(24).trim());
     const version = archiveVersion >= 50 ? String(archiveVersion / 10) : String(archiveVersion || '');
     state.bytes = data.byteLength;
-    setProgress('解析模型与显示网格', `${format(data.byteLength / 1048576)} MB · 正在读取图层、对象和材质…`, 47);
+    setProgress(t('parseMeshes'), t('parseProgress', format(data.byteLength / 1048576)), 47);
     loadingStage = 'decoder';
     loader = new Rhino3dmLoader().setLibraryPath('./rhino/').setWorkerLimit(1).setSubdivisionLevel(2);
     // The preview is offline: external texture references must not cause requests.
@@ -379,7 +380,7 @@ async function loadModel(message) {
     if (sequence !== loadSequence || state.disposed) { activeLoader.dispose(); return; }
     model = object; normalizer.add(model);
     state.unit = unitLabel(model.userData.settings);
-    state.layers = (model.userData.layers || []).map((l, index) => ({ ...l, index, name: l.name || `图层 ${index + 1}`, on: l.visible !== false, initial: l.visible !== false }));
+    state.layers = (model.userData.layers || []).map((l, index) => ({ ...l, index, name: l.name || t('layerName', index + 1), on: l.visible !== false, initial: l.visible !== false }));
     model.traverse(o => {
       if (o.isLight) { o.visible = false; return; }
       if (!o.geometry || !(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return;
@@ -395,15 +396,15 @@ async function loadModel(message) {
     assignObjectColors(state.records);
     const warnings = (model.userData.warnings || []).map(w => {
       const text = typeof w === 'string' ? w : w.message || w.type || '';
-      return /mesh|brep|extrusion/i.test(text) ? '部分曲面或实体没有保存显示网格。请在 Rhino 中切到着色视图，执行 Save，再取消“仅保存几何体 / Save small”。' : String(text);
+      return /mesh|brep|extrusion/i.test(text) ? t('meshWarning') : String(text);
     });
     if (!state.records.length) {
       warn(warnings);
-      throw new Error('没有读取到可显示的几何体。\n若模型包含曲面或实体，请在 Rhino 中切换到着色视图，保存文件时取消“仅保存几何体 / Save small”，再试一次。\n空文档、无显示网格或不支持的对象也会出现此提示。');
+      throw new Error(t('noGeometry'));
     }
     model.updateWorldMatrix(true, true); updateVisibility();
     let box = bounds();
-    if (box.isEmpty()) { box = bounds(false); warnings.push('模型中的对象初始均不可见。可点击“全显”查看。'); }
+    if (box.isEmpty()) { box = bounds(false); warnings.push(t('allHidden')); }
     const rawSize = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
     state.scale = 8 / Math.max(rawSize.x, rawSize.y, rawSize.z, .000001);
     normalizer.scale.setScalar(state.scale); normalizer.position.copy(center).multiplyScalar(-state.scale);
@@ -411,23 +412,23 @@ async function loadModel(message) {
     const normalizedBox = bounds(false); ground.position.z = normalizedBox.min.z - .015; grid.position.z = ground.position.z + .005;
     let triangles = 0;
     state.records.forEach(r => { if (r.object.isMesh) triangles += (r.object.geometry.index?.count || r.object.geometry.attributes.position?.count || 0) / 3; });
-    if (triangles > 1500000) warnings.push('模型网格较密，交互速度取决于显卡性能。');
+    if (triangles > 1500000) warnings.push(t('denseMesh'));
     $('metadata').replaceChildren();
-    for (const text of [`${state.records.length} 个可预览对象 · ${state.layers.length} 个图层`, `网格三角面 ${Math.round(triangles).toLocaleString('zh-CN')}`, `可见包围盒 ${dimensions(rawSize)}`, `${format(state.bytes / 1048576)} MB · 3DM ${version || ''}`]) {
+    for (const text of [t('summary', format(state.records.length), format(state.layers.length)), t('triangles', format(Math.round(triangles))), t('bounds', dimensions(rawSize)), `${format(state.bytes / 1048576)} MiB · 3DM ${version || ''}`]) {
       const row = document.createElement('div'); row.textContent = text; $('metadata').append(row);
     }
     state.loaded = true; state.loading = false;
     applyMode(state.mode); updateSection(); fitAll();
     if (bounds().isEmpty()) fitBox(bounds(false));
     $('loading').hidden = true;
-    $('status').textContent = `${state.records.length} 对象 · ${Math.round(triangles).toLocaleString('zh-CN')} 三角面 · 只读预览`;
+    $('status').textContent = t('status', format(state.records.length), format(Math.round(triangles)));
     warn(warnings); renderTree(); post({ type: 'modelLoaded', count: state.records.length });
   } catch (error) {
     if (sequence === loadSequence && error.name !== 'AbortError') {
       if (/failed to fetch/i.test(errorMessage(error))) {
         showError(loadingStage === 'decoder'
-          ? '本地 3DM 解码组件读取失败。请确认已完整安装 v1.0.2，Assets/rhino 中的 rhino3dm.js 和 rhino3dm.wasm 未被拦截或删除。'
-          : '模型文件传输失败。请安装完整的 v1.0.2 插件并重启 QuickLook。');
+          ? t('decoderFailed')
+          : t('transferFailed'));
       } else showError(error);
     }
   } finally {
@@ -444,7 +445,7 @@ function wireEvents() {
   $('sectionToggle').onclick = toggleSection; $('sectionAxis').onchange = updateSection; $('sectionSlider').oninput = updateSection;
   $('projection').onclick = toggleProjection; $('search').oninput = renderTree;
   $('toggleSidebar').onclick = () => { document.body.classList.toggle('sidebar-hidden'); resize(); };
-  $('theme').onclick = () => { document.body.classList.toggle('light'); $('theme').textContent = document.body.classList.contains('light') ? '深色' : '浅色'; invalidate(); };
+  $('theme').onclick = () => { document.body.classList.toggle('light'); $('theme').textContent = document.body.classList.contains('light') ? t('dark') : t('light'); invalidate(); };
   $('grid').onclick = () => { state.grid = !state.grid; grid.visible = state.grid; $('grid').classList.toggle('active', state.grid); invalidate(); };
   $('isolate').onclick = () => { if (state.selected) { state.isolated = !state.isolated; $('isolate').classList.toggle('active', state.isolated); updateVisibility(); } };
   for (const tab of ['layers', 'objects']) $(tab + 'Tab').onclick = () => {
@@ -480,6 +481,7 @@ function dispose() {
 }
 
 try {
+  initializeLanguagePicker();
   initRenderer(); wireEvents(); renderTree();
   if (window.chrome?.webview) {
     window.chrome.webview.addEventListener('message', e => {
@@ -491,9 +493,9 @@ try {
     // Local development/test route. Production QuickLook never navigates to file URLs.
     const testModel = new URLSearchParams(location.search).get('model');
     if (testModel) loadModel({ url: testModel, filename: decodeURIComponent(testModel.split('/').pop()), bytes: 0 });
-    else setProgress('等待 QuickLook 载入模型', '请安装插件后，在资源管理器中选中 .3dm 文件并按空格。', 15);
+    else setProgress(t('waitForHost'), t('openInExplorer'), 15);
   }
   window.__rhinoViewer = { state, loadModel, dispose, fitAll, get scene() { return scene; }, get camera() { return camera; } };
 } catch (error) {
-  showError(`三维渲染初始化失败：${error.message}\n请更新 WebView2 Runtime 和显卡驱动。`);
+  showError(t('graphicsError', error.message));
 }

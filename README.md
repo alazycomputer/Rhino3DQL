@@ -1,12 +1,12 @@
-# QuickLook.Plugin.Rhino3dmViewer
+# Rhino3DQL
 
-An independent, offline Rhino `.3dm` preview plugin for [QuickLook for Windows](https://github.com/QL-Win/QuickLook).
+An English and Simplified Chinese fork of [Lech-S’s Rhino viewer](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer). It provides an offline Rhino `.3dm` preview plugin for [QuickLook for Windows](https://github.com/QL-Win/QuickLook).
 
 [简体中文](README.zh-CN.md)
 
-[Download the latest preview](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer/releases) · [Release notes](docs/RELEASE-NOTES.md)
+[Download the latest preview](https://github.com/ferelvishal/Rhino3DQL/releases) · [Release notes](docs/RELEASE-NOTES.md)
 
-**Current package: v1.0.2, preview/beta.** The plugin compiles and its browser renderer and binary transfer logic have automated coverage. End-to-end testing inside Windows QuickLook has not yet been completed by the authoring environment. Please report the QuickLook version, plugin version, Windows version and the visible error when reporting a problem. Do not post confidential production models publicly.
+**Rhino3DQL v0.1 preview**, based on upstream v1.0.2. The toolbar language picker follows your Windows UI language and remembers your override. Switching languages reloads the model and resets the view.
 
 ## Features
 
@@ -18,18 +18,18 @@ An independent, offline Rhino `.3dm` preview plugin for [QuickLook for Windows](
 - Uncapped X/Y/Z clipping planes and display-geometry bounding-box dimensions.
 - Acknowledged host-to-viewer binary chunks. Model loading does not depend on intercepting requests to a WebView2 virtual host.
 
-The current UI is in Simplified Chinese. This is a community plugin and is not an official product of McNeel, Microsoft or QuickLook.
+This is a community plugin and is not an official product of McNeel, Microsoft or QuickLook.
 
 ## Install
 
 Requirements: Windows 10/11, QuickLook, .NET Framework 4.8+, WebView2 Evergreen Runtime and a WebGL 2-capable graphics driver.
 
-1. Download `QuickLook.Plugin.Rhino3dmViewer_v1.0.2.qlplugin` from this repository's Releases.
+1. Download `QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin` from this repository's Releases.
 2. Keep QuickLook running. Select the `.qlplugin` file in File Explorer and press **Space**.
 3. Install the plugin, then fully restart QuickLook.
 4. Select a `.3dm` file and press **Space**. Start with [the generated demo](Samples/Rhino-Preview-Demo.3dm).
 
-This plugin extends format support. It does not fix QuickLook's selection integration with Tencent desktop organization software. Use File Explorer for installation and initial testing.
+Both editions handle `.3dm`. If QuickLook opens the upstream viewer, disable it to use Rhino3DQL. This plugin extends format support. It does not fix QuickLook's selection integration with Tencent desktop organization software. Use File Explorer for installation and initial testing.
 
 ## Display-mesh limitation
 

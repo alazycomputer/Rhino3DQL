@@ -6,6 +6,7 @@
     <Nullable>disable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\PreviewLanguage.cs" Link="PreviewLanguage.cs" />
     <Compile Include="..\ModelTransfer.cs" Link="ModelTransfer.cs" />
   </ItemGroup>
 </Project>

@@ -2,8 +2,8 @@
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <OutputType>Library</OutputType>
-    <AssemblyName>QuickLook.Plugin.Rhino3dmViewer</AssemblyName>
-    <RootNamespace>QuickLook.Plugin.Rhino3dmViewer</RootNamespace>
+    <AssemblyName>QuickLook.Plugin.Rhino3DQL</AssemblyName>
+    <RootNamespace>QuickLook.Plugin.Rhino3DQL</RootNamespace>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
@@ -22,6 +22,7 @@
   <ItemGroup>
     <None Update="Assets\**"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
     <None Update="QuickLook.Plugin.Metadata.config"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
+    <None Update="LICENSE"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
     <None Update="LICENSES\**"><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></None>
   </ItemGroup>
 </Project>

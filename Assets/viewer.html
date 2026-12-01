@@ -1,44 +1,45 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Rhino 3DM Preview</title>
-  <link rel="stylesheet" href="viewer.css?v=1.0.2">
-  <script type="module" src="viewer.bundle.js?v=1.0.2"></script>
+  <link rel="stylesheet" href="viewer.css?v=0.1.0">
+  <script type="module" src="viewer.bundle.js?v=0.1.0"></script>
 </head>
 <body>
   <header>
-    <div class="identity"><span class="mark">3</span><div><strong id="filename">Rhino 3DM</strong><span id="subtitle">本地模型预览</span></div></div>
-    <div class="toolbar" aria-label="显示模式">
-      <button data-mode="original" class="active" title="文件材质 / 物体色">原始</button>
-      <button data-mode="clay" title="统一灰模">灰模</button>
-      <button data-mode="wire" title="线框 · W">线框</button>
-      <button data-mode="color" title="自动为不同对象分配颜色 · C">彩色</button>
-      <i></i><button id="projection" title="切换正交 / 透视 · O">透视</button>
-      <button id="theme" title="切换背景">浅色</button>
+    <div class="identity"><span class="mark">3</span><div><strong id="filename">Rhino 3DM</strong><span id="subtitle" data-i18n="subtitle">Local model preview</span></div></div>
+    <div class="toolbar" aria-label="Display modes" data-i18n-aria-label="displayModes">
+      <button data-mode="original" class="active" title="File materials and object colors" data-i18n-title="originalTip" data-i18n="original">Original</button>
+      <button data-mode="clay" title="Uniform clay shading" data-i18n-title="clayTip" data-i18n="clay">Clay</button>
+      <button data-mode="wire" title="Wireframe · W" data-i18n-title="wireTip" data-i18n="wire">Wireframe</button>
+      <button data-mode="color" title="Color by object · C" data-i18n-title="objectColorsTip" data-i18n="objectColors">Object colors</button>
+      <i></i><button id="projection" title="Switch between Parallel and Perspective · O" data-i18n-title="projectionTip" data-i18n="perspective">Perspective</button>
+      <button id="theme" title="Switch background" data-i18n-title="themeTip" data-i18n="light">Light</button>
+      <select id="language" aria-label="Language (changing reloads the preview)" data-i18n-aria-label="language" title="Language (changing reloads the preview)" data-i18n-title="language"><option value="auto" data-i18n="system">System default</option><option value="en">English</option><option value="zh-CN">简体中文</option></select>
     </div>
   </header>
   <main>
     <aside id="sidebar">
-      <div class="panel-top"><strong>模型结构</strong><button id="resetVisibility" title="恢复文件原始显隐">恢复</button></div>
-      <div class="tabs"><button id="layersTab" class="active">图层</button><button id="objectsTab">对象</button></div>
-      <input id="search" type="search" placeholder="查找图层或对象…" aria-label="查找图层或对象">
+      <div class="panel-top"><strong data-i18n="structure">Model structure</strong><button id="resetVisibility" title="Restore visibility saved in the file" data-i18n-title="restoreTip" data-i18n="restore">Restore</button></div>
+      <div class="tabs"><button id="layersTab" class="active" data-i18n="layers">Layers</button><button id="objectsTab" data-i18n="objects">Objects</button></div>
+      <input id="search" type="search" placeholder="Find layers or objects…" data-i18n-placeholder="search" aria-label="Find layers or objects" data-i18n-aria-label="searchLabel">
       <div id="tree" role="tree"></div>
       <div id="treeNote"></div>
-      <div class="model-info"><label>模型信息</label><div id="metadata">等待载入</div></div>
+      <div class="model-info"><label data-i18n="modelInfo">Model info</label><div id="metadata" data-i18n="waiting">Waiting for model</div></div>
     </aside>
-    <section id="viewport" aria-label="三维模型预览">
-      <div class="viewport-top"><button id="toggleSidebar" title="模型结构 · T">结构</button><div class="view-buttons"><button data-view="iso" class="active" title="等轴测 · 1">等轴</button><button data-view="front" title="前视 · 2">前</button><button data-view="right" title="右视 · 3">右</button><button data-view="top" title="顶视 · 4">顶</button><button id="fit" title="适应可见模型 · F">适应</button></div></div>
+    <section id="viewport" aria-label="3D model preview" data-i18n-aria-label="viewport">
+      <div class="viewport-top"><button id="toggleSidebar" title="Model structure · T" data-i18n-title="panelTip" data-i18n="panel">Panel</button><div class="view-buttons"><button data-view="iso" class="active" title="Isometric · 1" data-i18n-title="isoTip" data-i18n="iso">Iso</button><button data-view="front" title="Front view · 2" data-i18n-title="frontTip" data-i18n="front">Front</button><button data-view="right" title="Right view · 3" data-i18n-title="rightTip" data-i18n="right">Right</button><button data-view="top" title="Top view · 4" data-i18n-title="topTip" data-i18n="top">Top</button><button id="fit" title="Fit visible geometry · F" data-i18n-title="fitTip" data-i18n="fit">Zoom extents</button></div></div>
       <div id="selection" hidden></div>
-      <div class="viewport-bottom"><div class="toggles"><button id="grid" class="active" title="地面网格">网格</button><button id="sectionToggle" title="剖切 · S">剖切</button><button id="isolate" disabled title="仅显示选中对象 · I">独显</button><button id="showAll" title="显示所有对象，包括原始隐藏对象">全显</button></div><span class="axis-key"><b class="x">X</b><b class="y">Y</b><b class="z">Z</b></span></div>
-      <div id="sectionPanel" hidden><label>剖切轴</label><select id="sectionAxis" aria-label="剖切轴"><option>X</option><option>Y</option><option>Z</option></select><input id="sectionSlider" aria-label="剖切位置" type="range" min="-100" max="100" value="0"><span>无封口</span></div>
-      <div id="loading" class="overlay"><div class="loading-card"><div class="spinner"></div><strong id="loadingTitle">准备三维预览</strong><p id="loadingDetail">正在初始化本地渲染组件…</p><div class="progress"><span id="progressBar"></span></div></div></div>
-      <div id="error" class="overlay" hidden><div class="error-card"><span class="error-sign">!</span><h2 id="errorTitle">无法预览此模型</h2><p id="errorDetail"></p><button id="retry">重新载入</button></div></div>
+      <div class="viewport-bottom"><div class="toggles"><button id="grid" class="active" title="Ground grid" data-i18n-title="gridTip" data-i18n="grid">Grid</button><button id="sectionToggle" title="Clipping plane · S" data-i18n-title="sectionTip" data-i18n="section">Clip</button><button id="isolate" disabled title="Show selected object only · I" data-i18n-title="isolateTip" data-i18n="isolate">Isolate</button><button id="showAll" title="Show all objects, including those hidden in the file" data-i18n-title="showAllTip" data-i18n="showAll">Show all</button></div><span class="axis-key"><b class="x">X</b><b class="y">Y</b><b class="z">Z</b></span></div>
+      <div id="sectionPanel" hidden><label data-i18n="axis">Clipping axis</label><select id="sectionAxis" aria-label="Clipping axis" data-i18n-aria-label="axis"><option>X</option><option>Y</option><option>Z</option></select><input id="sectionSlider" aria-label="Clipping position" data-i18n-aria-label="position" type="range" min="-100" max="100" value="0"><span data-i18n="uncapped">Uncapped</span></div>
+      <div id="loading" class="overlay"><div class="loading-card"><div class="spinner"></div><strong id="loadingTitle" data-i18n="prepare">Preparing preview</strong><p id="loadingDetail" data-i18n="init">Starting the local renderer…</p><div class="progress"><span id="progressBar"></span></div></div></div>
+      <div id="error" class="overlay" hidden><div class="error-card"><span class="error-sign">!</span><h2 id="errorTitle" data-i18n="unavailable">Unable to preview this model</h2><p id="errorDetail"></p><button id="retry" data-i18n="retry">Reload</button></div></div>
     </section>
   </main>
-  <div id="warnings" hidden><button id="closeWarnings" title="收起提示">×</button><span id="warningText"></span></div>
-  <footer><span id="status">Rhino 3DM Viewer · 1.0.2 测试版</span><span>左键旋转 · 右键平移 · 滚轮缩放 · 双击聚焦 · 空格关闭</span></footer>
+  <div id="warnings" hidden><button id="closeWarnings" title="Dismiss warning" data-i18n-title="dismiss">×</button><span id="warningText"></span></div>
+  <footer><span id="status" data-i18n="initialStatus">Rhino3DQL v0.1 · Preview</span><span data-i18n="navigation">Left drag to orbit · Right drag to pan · Scroll to zoom · Double-click to focus · Space to close</span></footer>
 </body>
 </html>

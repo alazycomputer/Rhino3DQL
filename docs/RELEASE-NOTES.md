@@ -1,15 +1,14 @@
-Rhino 3DM previews for QuickLook on Windows.
+# Rhino3DQL v0.1
 
-This is a **preview/beta release**, not a claim of complete Rhino compatibility.
+Rhino3DQL is an English and Simplified Chinese edition of Lech-S's QuickLook Rhino 3DM viewer, based on upstream v1.0.2. This first preview focuses on language support.
 
-Features:
-- Offline, read-only `.3dm` previews.
-- Original, clay, wireframe and automatic per-object colors.
-- Layers/objects, visibility, isolation, standard views and uncapped section planes.
-- Host-to-viewer chunked model transfer; the model is not uploaded.
+- The default follows the Windows UI language. Chinese uses Simplified Chinese, and other languages use English.
+- Choose **English**, **简体中文**, or **System default** in the top toolbar. Changing the language reloads the preview, resets the current camera and selection, and remembers the preference.
+- The controls, tooltips, accessible labels, progress, model statistics, viewer warnings, and plugin-generated startup and transfer errors use the selected language. Model names and third-party diagnostic details retain their original text.
+- The archive uses its own QuickLook plugin identifier. Both editions handle `.3dm`. If the original viewer opens instead, disable the upstream viewer before testing this edition.
 
-Installation: select the attached `.qlplugin` while QuickLook is running, press Space, install, then fully restart QuickLook.
+Download `QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin`, select it in File Explorer while QuickLook is running, press Space, install, and restart QuickLook.
 
-Important limitations: Breps/extrusions need saved display meshes; renderer-specific materials and external linked resources are not reproduced. The current UI is Simplified Chinese. Full Windows QuickLook integration, all architectures and production-size assemblies still need validation.
+The Windows release build passed with zero warnings. All 17 upstream transfer assertions passed. A Windows WPF test host loaded the packaged DLL and displayed the bundled 3DM through WebView2, switched English → Chinese → English, and verified the model and layer names, statistics, and saved preference. Installation and keyboard handling inside the QuickLook application still need verification.
 
-The source includes validation records and third-party license notices. This plugin is independent of McNeel, Microsoft and the QuickLook maintainers.
+The original geometry limitations apply, including the need for saved display meshes for surfaces and solids. See [the README](../README.md#display-mesh-limitation).

@@ -17,7 +17,7 @@ using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace QuickLook.Plugin.Rhino3dmViewer
+namespace QuickLook.Plugin.Rhino3DQL
 {
     internal sealed class RhinoPreview : Grid, IDisposable
     {
@@ -42,7 +42,7 @@ namespace QuickLook.Plugin.Rhino3dmViewer
             path = Path.GetFullPath(modelPath);
             Background = new SolidColorBrush(Color.FromRgb(22, 27, 35));
             status = new TextBlock {
-                Text = "正在启动 3DM 预览…", Foreground = Brushes.White,
+                Text = PreviewLanguage.Starting, Foreground = Brushes.White,
                 FontSize = 16, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(32),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
@@ -51,7 +51,7 @@ namespace QuickLook.Plugin.Rhino3dmViewer
             startupWatchdog.Interval = TimeSpan.FromSeconds(40);
             startupWatchdog.Tick += (s, e) => {
                 startupWatchdog.Stop();
-                ShowError("预览组件启动超时。请关闭窗口后重试，并确认 WebView2 Runtime 可正常运行。\n若安装了其他使用 WebView2 的插件，也请尝试更新它们。");
+                ShowError(PreviewLanguage.StartupTimeout);
             };
             Loaded += OnLoaded;
         }
@@ -63,7 +63,7 @@ namespace QuickLook.Plugin.Rhino3dmViewer
                 if (sharedEnvironment == null || sharedEnvironment.IsFaulted || sharedEnvironment.IsCanceled)
                 {
                     string profile = Path.Combine(Environment.GetFolderPath(
-                        Environment.SpecialFolder.LocalApplicationData), "QuickLook", "Rhino3dmViewer", "WebView2");
+                        Environment.SpecialFolder.LocalApplicationData), "QuickLook", "Rhino3DQL", "WebView2");
                     sharedEnvironment = CoreWebView2Environment.CreateAsync(null, profile, null);
                 }
                 return sharedEnvironment;
@@ -77,10 +77,10 @@ namespace QuickLook.Plugin.Rhino3dmViewer
             string rid = !Environment.Is64BitProcess ? "win-x86" :
                 architecture.Equals("ARM64", StringComparison.OrdinalIgnoreCase) ? "win-arm64" : "win-x64";
             string loader = Path.Combine(directory, "runtimes", rid, "native", "WebView2Loader.dll");
-            if (!File.Exists(loader)) throw new FileNotFoundException("插件缺少 WebView2Loader.dll，请重新安装完整插件包。", loader);
+            if (!File.Exists(loader)) throw new FileNotFoundException(PreviewLanguage.MissingLoader, loader);
             loaderHandle = LoadLibraryEx(loader, IntPtr.Zero, 0x00000008);
             if (loaderHandle == IntPtr.Zero)
-                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), "无法载入 WebView2 组件（" + rid + "）。");
+                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error(), String.Format(PreviewLanguage.LoadWebView, rid));
         }
 
         private async void OnLoaded(object sender, RoutedEventArgs e)
@@ -91,19 +91,19 @@ namespace QuickLook.Plugin.Rhino3dmViewer
             try
             {
                 var file = new FileInfo(path);
-                if (!file.Exists) throw new FileNotFoundException("模型不存在或已被移动。");
-                if (file.Length > MaxFileBytes) throw new IOException("本版支持最大 512 MB 的 3DM 文件，请先在 Rhino 中拆分或精简模型。");
+                if (!file.Exists) throw new FileNotFoundException(PreviewLanguage.FileMissing);
+                if (file.Length > MaxFileBytes) throw new IOException(PreviewLanguage.FileTooLarge);
                 using (var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
                 {
                     byte[] bytes = new byte[32];
                     int count = f.Read(bytes, 0, bytes.Length);
                     if (count < 24 || !Encoding.ASCII.GetString(bytes, 0, count).StartsWith("3D Geometry File Format", StringComparison.Ordinal))
-                        throw new InvalidDataException("文件没有有效的 Rhino 3DM 文件头，可能已损坏或只是改了扩展名。");
+                        throw new InvalidDataException(PreviewLanguage.BadHeader);
                 }
                 string directory = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
                 string assets = Path.Combine(directory, "Assets");
                 if (!File.Exists(Path.Combine(assets, "viewer.html")))
-                    throw new FileNotFoundException("插件资源不完整，请重新安装 .qlplugin 文件。");
+                    throw new FileNotFoundException(PreviewLanguage.MissingAssets);
                 PreloadNativeLoader(directory);
                 var environment = await GetEnvironment();
                 if (disposed) return;
@@ -127,15 +127,21 @@ namespace QuickLook.Plugin.Rhino3dmViewer
                 core.DownloadStarting += OnDownload;
                 core.ProcessFailed += OnProcessFailed;
                 core.NavigationCompleted += OnNavigationCompleted;
-                core.Navigate(Origin + "/viewer.html?v=1.0.2");
+                NavigateViewer();
             }
             catch (Exception ex)
             {
                 if (!disposed) ShowError(ex is WebView2RuntimeNotFoundException
-                    ? "未检测到 Microsoft Edge WebView2 Runtime。\n请安装微软官方的 Evergreen WebView2 Runtime，重启 QuickLook 后再试。\n下载地址：https://developer.microsoft.com/microsoft-edge/webview2/"
-                    : "3DM 预览未能启动：\n" + ex.Message);
+                    ? PreviewLanguage.MissingRuntime
+                    : PreviewLanguage.StartupError + ex.Message);
                 Log(ex);
             }
+        }
+
+        private void NavigateViewer()
+        {
+            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.1.0&language=" + PreviewLanguage.Preference
+                + "&system=" + Uri.EscapeDataString(PreviewLanguage.SystemLanguage));
         }
 
         private void OnResourceRequested(object sender, CoreWebView2WebResourceRequestedEventArgs e)
@@ -164,6 +170,14 @@ namespace QuickLook.Plugin.Rhino3dmViewer
                 if (message == null || !message.TryGetValue("type", out type)) return;
                 switch (Convert.ToString(type))
                 {
+                    case "setLanguage":
+                        object language;
+                        if (message.TryGetValue("language", out language) && PreviewLanguage.SetPreference(language as string))
+                        {
+                            CancelModelTransfer();
+                            NavigateViewer();
+                        }
+                        break;
                     case "ready":
                         startupWatchdog.Stop();
                         status.Visibility = Visibility.Collapsed;
@@ -224,7 +238,7 @@ namespace QuickLook.Plugin.Rhino3dmViewer
                 if (web != null && web.CoreWebView2 != null)
                     web.CoreWebView2.PostWebMessageAsJson(json.Serialize(new {
                         type = "modelTransferError", transferId = transferId,
-                        message = "模型文件读取失败：" + ex.Message
+                        message = PreviewLanguage.ReadError + ex.Message
                     }));
                 CancelModelTransfer();
             }
@@ -259,9 +273,9 @@ namespace QuickLook.Plugin.Rhino3dmViewer
         private void OnPermission(object sender, CoreWebView2PermissionRequestedEventArgs e) { e.State = CoreWebView2PermissionState.Deny; }
         private void OnDownload(object sender, CoreWebView2DownloadStartingEventArgs e) { e.Cancel = true; }
         private void OnProcessFailed(object sender, CoreWebView2ProcessFailedEventArgs e)
-        { ShowError("WebView2 渲染进程已停止。请关闭预览后重新按空格；如果反复发生，请更新显卡驱动及 WebView2 Runtime。"); }
+        { ShowError(PreviewLanguage.ProcessFailed); }
         private void OnNavigationCompleted(object sender, CoreWebView2NavigationCompletedEventArgs e)
-        { if (!e.IsSuccess && !disposed) ShowError("预览页面加载失败：" + e.WebErrorStatus + "。请重新安装完整插件包。"); }
+        { if (!e.IsSuccess && !disposed) ShowError(String.Format(PreviewLanguage.PageFailed, e.WebErrorStatus)); }
 
         private void ShowError(string text)
         {
@@ -275,7 +289,7 @@ namespace QuickLook.Plugin.Rhino3dmViewer
         internal static void Log(Exception ex)
         {
             try {
-                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuickLook", "Rhino3dmViewer");
+                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "QuickLook", "Rhino3DQL");
                 Directory.CreateDirectory(folder);
                 string log = Path.Combine(folder, "viewer.log");
                 if (File.Exists(log) && new FileInfo(log).Length > 131072) File.WriteAllText(log, "");

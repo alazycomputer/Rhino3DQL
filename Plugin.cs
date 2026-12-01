@@ -4,7 +4,7 @@ using System.IO;
 using System.Windows;
 using QuickLook.Common.Plugin;
 
-namespace QuickLook.Plugin.Rhino3dmViewer
+namespace QuickLook.Plugin.Rhino3DQL
 {
     public sealed class Plugin : IViewer
     {
