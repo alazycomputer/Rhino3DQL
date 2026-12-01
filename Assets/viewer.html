@@ -1,45 +1,186 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
-  <title>Rhino 3DM Preview</title>
-  <link rel="stylesheet" href="viewer.css?v=0.1.1">
-  <script type="module" src="viewer.bundle.js?v=0.1.1"></script>
-</head>
-<body>
-  <header>
-    <div class="identity"><span class="mark">3</span><div><strong id="filename">Rhino 3DM</strong><span id="subtitle" data-i18n="subtitle">Local model preview</span></div></div>
-    <div class="toolbar" aria-label="Display modes" data-i18n-aria-label="displayModes">
-      <button data-mode="original" class="active" title="File materials and object colors" data-i18n-title="originalTip" data-i18n="original">Original</button>
-      <button data-mode="clay" title="Uniform clay shading" data-i18n-title="clayTip" data-i18n="clay">Clay</button>
-      <button data-mode="wire" title="Wireframe · W" data-i18n-title="wireTip" data-i18n="wire">Wireframe</button>
-      <button data-mode="color" title="Color by object · C" data-i18n-title="objectColorsTip" data-i18n="objectColors">Object colors</button>
-      <i></i><button id="projection" title="Switch between Parallel and Perspective · O" data-i18n-title="projectionTip" data-i18n="perspective">Perspective</button>
-      <button id="theme" title="Switch background" data-i18n-title="themeTip" data-i18n="light">Light</button>
-      <select id="language" aria-label="Language (changing reloads the preview)" data-i18n-aria-label="language" title="Language (changing reloads the preview)" data-i18n-title="language"><option value="auto" data-i18n="system">System default</option><option value="en">English</option><option value="zh-CN">简体中文</option></select>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>Rhino 3DM Preview</title>
+    <link rel="stylesheet" href="viewer.css?v=0.2.0">
+    <script type="module" src="viewer.bundle.js?v=0.2.0">
+    </script>
+  </head>
+  <body>
+    <header>
+      <div class="modes" role="group" data-i18n-aria-label="displayModes">
+        <button data-mode="original" data-i18n-title="originalTip" class="active">
+          <span class="cube original" aria-hidden="true">
+            <i>
+            </i>
+            <i>
+            </i>
+            <i>
+            </i>
+          </span>
+          <span data-i18n="original">Original</span>
+        </button>
+        <button data-mode="clay" data-i18n-title="clayTip">
+          <span class="cube clay" aria-hidden="true">
+            <i>
+            </i>
+            <i>
+            </i>
+            <i>
+            </i>
+          </span>
+          <span data-i18n="clay">Clay</span>
+        </button>
+        <button data-mode="wire" data-i18n-title="wireTip">
+          <span class="cube wire" aria-hidden="true">
+            <i>
+            </i>
+            <i>
+            </i>
+            <i>
+            </i>
+          </span>
+          <span data-i18n="wire">Wireframe</span>
+        </button>
+        <button data-mode="color" data-i18n-title="objectColorsTip">
+          <span class="cube color" aria-hidden="true">
+            <i>
+            </i>
+            <i>
+            </i>
+            <i>
+            </i>
+          </span>
+          <span data-i18n="objectColors">Object colors</span>
+        </button>
+      </div>
+      <button id="fit" data-i18n-title="fitTip">
+        <span aria-hidden="true" class="glyph">&#xE9A6;</span>
+        <span data-i18n="fit">Zoom extents</span>
+      </button>
+      <div class="preferences">
+        <button id="toggleSidebar" data-i18n-title="panelTip">
+          <span aria-hidden="true" class="glyph">&#xE8A0;</span>
+          <span data-i18n="panel">Panel</span>
+        </button>
+        <button id="theme" data-i18n-title="themeTip">
+          <span aria-hidden="true" class="glyph">&#xE793;</span>
+          <span data-i18n="light">Light</span>
+        </button>
+        <select id="language" aria-label="Language (changing reloads the preview)" data-i18n-aria-label="language" title="Language (changing reloads the preview)" data-i18n-title="language">
+          <option value="auto" data-i18n="system">System default</option>
+          <option value="en">English</option>
+          <option value="zh-CN">简体中文</option>
+        </select>
+      </div>
+    </header>
+    <main>
+      <div class="drawing">
+        <section id="viewport" data-i18n-aria-label="viewport">
+          <details id="viewMenu">
+            <summary>
+              <span id="viewTitle">Perspective</span>
+            </summary>
+            <div class="projection-options" role="group" data-i18n-aria-label="projectionLabel">
+              <button data-projection="perspective" data-i18n="perspective">Perspective</button>
+              <button data-projection="parallel" data-i18n="parallel">Parallel</button>
+            </div>
+          </details>
+          <canvas id="axes" width="144" height="144" aria-hidden="true">
+          </canvas>
+          <div id="selection" hidden>
+          </div>
+          <div id="sectionPanel" hidden>
+            <label data-i18n="axis">Clipping axis</label>
+            <select id="sectionAxis" aria-label="Clipping axis" data-i18n-aria-label="axis">
+              <option>X</option>
+              <option>Y</option>
+              <option>Z</option>
+            </select>
+            <input id="sectionSlider" aria-label="Clipping position" data-i18n-aria-label="position" type="range" min="-100" max="100" value="0">
+            <span data-i18n="uncapped">Uncapped</span>
+          </div>
+          <div id="loading" class="overlay">
+            <div class="loading-card">
+              <div class="spinner">
+              </div>
+              <strong id="loadingTitle" data-i18n="prepare">Preparing preview</strong>
+              <p id="loadingDetail" data-i18n="init">Starting the local renderer…</p>
+              <div class="progress">
+                <span id="progressBar">
+                </span>
+              </div>
+            </div>
+          </div>
+          <div id="error" class="overlay" hidden>
+            <div class="error-card">
+              <span class="error-sign">!</span>
+              <h2 id="errorTitle" data-i18n="unavailable">Unable to preview this model</h2>
+              <p id="errorDetail">
+              </p>
+              <button id="retry" data-i18n="retry">Reload</button>
+            </div>
+          </div>
+        </section>
+        <nav class="view-tabs" data-i18n-aria-label="views">
+          <button data-view="iso" data-i18n="perspective" data-i18n-title="isoTip" class="active">Perspective</button>
+          <button data-view="top" data-i18n="top" data-i18n-title="topTip">Top</button>
+          <button data-view="front" data-i18n="front" data-i18n-title="frontTip">Front</button>
+          <button data-view="right" data-i18n="right" data-i18n-title="rightTip">Right</button>
+        </nav>
+      </div>
+      <aside id="sidebar">
+        <div class="tabs">
+          <button id="layersTab" class="active" data-i18n="layers">Layers</button>
+          <button id="objectsTab" data-i18n="objects">Objects</button>
+          <button id="resetVisibility" class="restore" data-i18n-title="restoreTip" data-i18n="restore">Restore</button>
+        </div>
+        <input id="search" type="search" placeholder="Find layers or objects…" data-i18n-placeholder="search" aria-label="Find layers or objects" data-i18n-aria-label="searchLabel">
+        <div class="tree-scroll">
+          <div class="columns">
+            <span data-i18n="nameHeading">Name</span>
+            <span data-i18n="colorHeading">Color</span>
+            <span data-i18n="onHeading">On</span>
+            <span id="countHeading" data-i18n="countHeading">Count</span>
+          </div>
+          <div id="tree" role="tree">
+          </div>
+        </div>
+        <div id="treeNote">
+        </div>
+        <details open class="model-info">
+          <summary data-i18n="modelInfo">Model info</summary>
+          <div id="metadata" data-i18n="waiting">Waiting for model</div>
+        </details>
+      </aside>
+    </main>
+    <div id="warnings" hidden>
+      <button id="closeWarnings" title="Dismiss warning" data-i18n-title="dismiss">×</button>
+      <span id="warningText">
+      </span>
     </div>
-  </header>
-  <main>
-    <aside id="sidebar">
-      <div class="panel-top"><strong data-i18n="structure">Model structure</strong><button id="resetVisibility" title="Restore visibility saved in the file" data-i18n-title="restoreTip" data-i18n="restore">Restore</button></div>
-      <div class="tabs"><button id="layersTab" class="active" data-i18n="layers">Layers</button><button id="objectsTab" data-i18n="objects">Objects</button></div>
-      <input id="search" type="search" placeholder="Find layers or objects…" data-i18n-placeholder="search" aria-label="Find layers or objects" data-i18n-aria-label="searchLabel">
-      <div id="tree" role="tree"></div>
-      <div id="treeNote"></div>
-      <div class="model-info"><label data-i18n="modelInfo">Model info</label><div id="metadata" data-i18n="waiting">Waiting for model</div></div>
-    </aside>
-    <section id="viewport" aria-label="3D model preview" data-i18n-aria-label="viewport">
-      <div class="viewport-top"><button id="toggleSidebar" title="Model structure · T" data-i18n-title="panelTip" data-i18n="panel">Panel</button><div class="view-buttons"><button data-view="iso" class="active" title="Isometric · 1" data-i18n-title="isoTip" data-i18n="iso">Iso</button><button data-view="front" title="Front view · 2" data-i18n-title="frontTip" data-i18n="front">Front</button><button data-view="right" title="Right view · 3" data-i18n-title="rightTip" data-i18n="right">Right</button><button data-view="top" title="Top view · 4" data-i18n-title="topTip" data-i18n="top">Top</button><button id="fit" title="Fit visible geometry · F" data-i18n-title="fitTip" data-i18n="fit">Zoom extents</button></div></div>
-      <div id="selection" hidden></div>
-      <div class="viewport-bottom"><div class="toggles"><button id="grid" class="active" title="Ground grid" data-i18n-title="gridTip" data-i18n="grid">Grid</button><button id="sectionToggle" title="Clipping plane · S" data-i18n-title="sectionTip" data-i18n="section">Clip</button><button id="isolate" disabled title="Show selected object only · I" data-i18n-title="isolateTip" data-i18n="isolate">Isolate</button><button id="showAll" title="Show all objects, including those hidden in the file" data-i18n-title="showAllTip" data-i18n="showAll">Show all</button></div><span class="axis-key"><b class="x">X</b><b class="y">Y</b><b class="z">Z</b></span></div>
-      <div id="sectionPanel" hidden><label data-i18n="axis">Clipping axis</label><select id="sectionAxis" aria-label="Clipping axis" data-i18n-aria-label="axis"><option>X</option><option>Y</option><option>Z</option></select><input id="sectionSlider" aria-label="Clipping position" data-i18n-aria-label="position" type="range" min="-100" max="100" value="0"><span data-i18n="uncapped">Uncapped</span></div>
-      <div id="loading" class="overlay"><div class="loading-card"><div class="spinner"></div><strong id="loadingTitle" data-i18n="prepare">Preparing preview</strong><p id="loadingDetail" data-i18n="init">Starting the local renderer…</p><div class="progress"><span id="progressBar"></span></div></div></div>
-      <div id="error" class="overlay" hidden><div class="error-card"><span class="error-sign">!</span><h2 id="errorTitle" data-i18n="unavailable">Unable to preview this model</h2><p id="errorDetail"></p><button id="retry" data-i18n="retry">Reload</button></div></div>
-    </section>
-  </main>
-  <div id="warnings" hidden><button id="closeWarnings" title="Dismiss warning" data-i18n-title="dismiss">×</button><span id="warningText"></span></div>
-  <footer><span id="status" data-i18n="initialStatus">Rhino3DQL v0.1.1 · Preview</span><span data-i18n="navigation">Left drag to orbit · Right drag to pan · Scroll to zoom · Double-click to focus · Space to close</span></footer>
-</body>
+    <footer>
+      <span id="status" data-i18n="initialStatus">
+      </span>
+      <div class="toggles">
+        <button id="grid" data-i18n-title="gridTip" class="active">
+          <span aria-hidden="true" class="glyph">&#xE80A;</span>
+          <span data-i18n="grid">Grid</span>
+        </button>
+        <button id="sectionToggle" data-i18n-title="sectionTip">
+          <span aria-hidden="true" class="glyph">&#xE8C6;</span>
+          <span data-i18n="section">Clip</span>
+        </button>
+        <button id="isolate" data-i18n-title="isolateTip" disabled>
+          <span data-i18n="isolate">Isolate</span>
+        </button>
+        <button id="showAll" data-i18n-title="showAllTip">
+          <span data-i18n="showAll">Show all</span>
+        </button>
+      </div>
+    </footer>
+  </body>
 </html>

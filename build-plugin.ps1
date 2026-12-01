@@ -27,8 +27,3 @@ Compress-Archive -Path "$stage\*" -DestinationPath $zip -Force
 $plugin = [IO.Path]::ChangeExtension($zip, '.qlplugin')
 Move-Item -LiteralPath $zip -Destination $plugin -Force
 Write-Host "Created $plugin"
-dotnet build .\installer\Rhino3DQL.Setup.csproj -c Release "-p:Version=$version" "-p:PluginPackage=$plugin"
-if ($LASTEXITCODE -ne 0) { throw 'Setup build failed' }
-$setup = Join-Path $PSScriptRoot "dist\Rhino3DQL-Setup-v$version.exe"
-Copy-Item -LiteralPath 'installer\bin\Release\net48\Rhino3DQL-Setup.exe' -Destination $setup -Force
-Write-Host "Created $setup"

@@ -1,5 +1,11 @@
 # Changelog
 
+## Rhino3DQL 0.2.0 — UI preview
+
+- Added Rhino-style viewport tabs, a projection menu, orientation axes, and a docked Layers and Objects panel.
+- Added Windows-aware light and dark themes and improved framing and lighting for the read-only preview.
+- Build output is a native QuickLook package.
+
 ## Rhino3DQL 0.1.1 — preview
 
 - Added a Windows installer that confirms fresh installs, reinstalls, and replacement of earlier Rhino viewers. It keeps backups and supports rollback and recovery.

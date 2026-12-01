@@ -47,7 +47,7 @@ function invalidate() {
   requestAnimationFrame(() => {
     pendingFrame = false;
     if (state.disposed) return;
-    controls.update(); renderer.render(scene, camera);
+    controls.update(); renderer.render(scene, camera); drawAxes();
   });
 }
 function createCamera() {
@@ -62,7 +62,7 @@ function initRenderer() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.12;
+  renderer.toneMappingExposure = 1;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.localClippingEnabled = true;
   viewport.insertBefore(renderer.domElement, viewport.firstChild);
@@ -77,14 +77,15 @@ function initRenderer() {
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, .04).texture;
   room.dispose(); pmrem.dispose();
-  scene.add(new THREE.HemisphereLight(0xe7f1ff, 0x63707d, 1.6));
-  const key = new THREE.DirectionalLight(0xfff2df, 3.5);
+  scene.environmentIntensity = .75;
+  scene.add(new THREE.HemisphereLight(0xe7f1ff, 0x63707d, .85));
+  const key = new THREE.DirectionalLight(0xfff2df, 2.4);
   key.position.set(-8, -10, 16); key.castShadow = true;
   key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .1, far: 80 });
   key.shadow.normalBias = .025; key.shadow.bias = -.0002;
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xd2e5ff, 1.4); fill.position.set(10, 6, 8); scene.add(fill);
+  const fill = new THREE.DirectionalLight(0xd2e5ff, .7); fill.position.set(10, 6, 8); scene.add(fill);
   normalizer = new THREE.Group(); scene.add(normalizer);
   ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({ opacity: .16 }));
   ground.receiveShadow = true; scene.add(ground);
@@ -124,20 +125,32 @@ function bounds(onlyVisible = true) {
   }
   return box;
 }
-function fitBox(box, view = state.view) {
+function fitBox(box, view) {
   if (!box || box.isEmpty()) return;
   const center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const radius = Math.max(size.length() / 2, .01);
   const vectors = { iso: [1, -1.3, .9], front: [0, -1, .0001], right: [1, 0, .0001], top: [0, -.0001, 1] };
-  const direction = new THREE.Vector3(...vectors[view]).normalize();
+  const direction = view ? new THREE.Vector3(...vectors[view]).normalize()
+    : camera.position.clone().sub(controls.target).normalize();
+  const aspect = viewport.clientWidth / Math.max(1, viewport.clientHeight);
+  const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
+  const up = new THREE.Vector3().crossVectors(direction, right);
+  const corner = new THREE.Vector3();
+  const slope = Math.tan(THREE.MathUtils.degToRad(38 / 2));
+  let distance = .01, halfHeight = .01;
+  // Fit all eight corners using the viewport aspect and each corner's camera depth.
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+    corner.set(x,y,z).sub(center);
+    const height = Math.max(Math.abs(corner.dot(up)), Math.abs(corner.dot(right)) / aspect);
+    halfHeight = Math.max(halfHeight, height);
+    distance = Math.max(distance, corner.dot(direction) + height / slope);
+  }
   if (camera.isPerspectiveCamera) {
-    const fov = 2 * Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.min(1, camera.aspect));
-    const distance = radius / Math.sin(fov / 2) * 1.18;
+    distance *= 1.09;
     camera.position.copy(center).addScaledVector(direction, distance);
     camera.near = Math.max(.00001, distance / 2000); camera.far = Math.max(200, distance * 100);
   } else {
-    const half = radius * 1.2, aspect = viewport.clientWidth / viewport.clientHeight;
-    camera.top = half / Math.min(1, aspect); camera.bottom = -camera.top;
+    camera.zoom = 1; camera.top = halfHeight * 1.09; camera.bottom = -camera.top;
     camera.right = camera.top * aspect; camera.left = -camera.right;
     camera.position.copy(center).addScaledVector(direction, radius * 4 + 10);
     camera.near = .00001; camera.far = Math.max(200, radius * 100);
@@ -145,7 +158,7 @@ function fitBox(box, view = state.view) {
   controls.target.copy(center); camera.lookAt(center); camera.updateProjectionMatrix();
   controls.update(); invalidate();
 }
-function fitAll() { if (model) { model.updateWorldMatrix(true, true); fitBox(bounds()); } }
+function fitAll(view) { if (model) { model.updateWorldMatrix(true, true); fitBox(bounds(), view); } }
 function pick(event) {
   if (!state.loaded || !renderer) return null;
   const rect = renderer.domElement.getBoundingClientRect();
@@ -212,7 +225,10 @@ function assignObjectColors(records) {
 }
 function applyMode(mode) {
   state.mode = mode;
-  document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
+  document.querySelectorAll('[data-mode]').forEach(b => {
+    b.classList.toggle('active', b.dataset.mode === mode);
+    b.setAttribute('aria-pressed', b.dataset.mode === mode);
+  });
   for (const r of state.records) {
     if (!r.object.isMesh && mode !== 'color') {
       // Curves/point clouds also support automatic color; restore their original
@@ -264,12 +280,64 @@ function updateSection() {
   invalidate();
 }
 function toggleSection() { state.section = !state.section; updateSection(); }
-function toggleProjection() {
-  const position = camera.position.clone(), target = controls.target.clone();
-  state.ortho = !state.ortho; controls.dispose(); camera = createCamera(); camera.position.copy(position);
+function setProjection(ortho) {
+  if (state.ortho === ortho) return;
+  const target = controls.target.clone(), offset = camera.position.clone().sub(target);
+  const halfFov = Math.tan(38 * Math.PI / 360);
+  const halfHeight = state.ortho ? (camera.top - camera.bottom) / (2 * camera.zoom) : offset.length() * halfFov;
+  const { near, far } = camera;
+  state.ortho = ortho; controls.dispose(); camera = createCamera();
+  camera.near = near; camera.far = far;
+  if (ortho) {
+    camera.top = halfHeight; camera.bottom = -halfHeight;
+    camera.right = halfHeight * viewport.clientWidth / Math.max(1, viewport.clientHeight); camera.left = -camera.right;
+  } else offset.setLength(halfHeight / halfFov);
+  camera.position.copy(target).add(offset); camera.updateProjectionMatrix();
   controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.dampingFactor = .12;
-  controls.target.copy(target); controls.addEventListener('change', invalidate);
-  $('projection').textContent = state.ortho ? t('parallel') : t('perspective'); fitAll();
+  controls.minDistance = .02; controls.maxDistance = 10000;
+  controls.target.copy(target); controls.update(); controls.addEventListener('change', invalidate);
+}
+function syncViewControls() {
+  const title = state.view === 'iso' ? (state.ortho ? 'parallel' : 'perspective') : state.view;
+  $('viewTitle').textContent = t(title);
+  for (const b of document.querySelectorAll('[data-view]')) {
+    b.classList.toggle('active', b.dataset.view === state.view);
+    b.setAttribute('aria-pressed', b.dataset.view === state.view);
+  }
+  for (const b of document.querySelectorAll('[data-projection]'))
+    b.setAttribute('aria-pressed', (b.dataset.projection === 'parallel') === state.ortho);
+  document.querySelector('[data-view="iso"]').textContent = t(state.view === 'iso' ? title : 'perspective');
+  controls.enableRotate = state.view === 'iso';
+  controls.mouseButtons.LEFT = controls.enableRotate ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+  invalidate();
+}
+function chooseView(view) {
+  state.view = view; setProjection(view !== 'iso'); fitAll(view); syncViewControls();
+}
+function toggleProjection() {
+  setProjection(!state.ortho);
+  if (!state.ortho) state.view = 'iso';
+  syncViewControls();
+}
+const axisDirections = [
+  ['X', new THREE.Vector3(1,0,0), '#a53129'],
+  ['Y', new THREE.Vector3(0,1,0), '#216d41'],
+  ['Z', new THREE.Vector3(0,0,1), '#205f9a']
+];
+const axisRotation = new THREE.Quaternion(), axisVector = new THREE.Vector3();
+function drawAxes() {
+  const ctx = $('axes').getContext('2d');
+  ctx.setTransform(2,0,0,2,0,0); ctx.clearRect(0,0,72,72);
+  axisRotation.copy(camera.quaternion).invert();
+  ctx.font = 'bold 11px Segoe UI'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const [label, direction, color] of axisDirections) {
+    axisVector.copy(direction).applyQuaternion(axisRotation);
+    const x = axisVector.x, y = -axisVector.y;
+    ctx.beginPath(); ctx.moveTo(34,36); ctx.lineTo(34+22*x,36+22*y);
+    ctx.lineWidth = 2; ctx.strokeStyle = color; ctx.stroke();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#e9edeb'; ctx.strokeText(label,34+29*x,36+29*y);
+    ctx.fillStyle = color; ctx.fillText(label,34+29*x,36+29*y);
+  }
 }
 function dimensions(v) { return `${format(v.x)} × ${format(v.y)} × ${format(v.z)}${state.unit ? ' ' + state.unit : t('modelUnits')}`; }
 function format(n) { return n.toLocaleString(locale, { maximumFractionDigits: Math.abs(n) < 1 ? 3 : 2 }); }
@@ -283,6 +351,7 @@ function unitLabel(settings) {
 }
 function renderTree() {
   const tree = $('tree'); tree.replaceChildren();
+  $('countHeading').textContent = t(state.tab === 'layers' ? 'countHeading' : 'typeHeading');
   const query = $('search').value.trim().toLocaleLowerCase();
   const items = state.tab === 'layers' ? state.layers : state.records;
   const filtered = items.filter(item => item.name.toLocaleLowerCase().includes(query));
@@ -309,11 +378,11 @@ function renderTree() {
     if (state.tab === 'layers') {
       let depth = 0, parent = item.parentLayerId, seen = new Set();
       while (parent && depth < 8 && !seen.has(parent)) { seen.add(parent); const p = state.layers.find(l => l.id === parent); if (!p) break; depth++; parent = p.parentLayerId; }
-      row.style.paddingLeft = `${7 + depth * 10}px`;
+      name.style.setProperty('--indent', (depth * 10) + 'px');
     }
     const count = document.createElement('span'); count.className = 'tree-count';
     count.textContent = state.tab === 'layers' ? String(state.records.filter(r => r.layerIndex === item.index).length) : item.type;
-    row.append(checkbox, swatch, name, count); tree.append(row);
+    row.append(name, swatch, checkbox, count); tree.append(row);
   }
   if (!filtered.length) { const empty = document.createElement('p'); empty.className = 'tree-empty'; empty.textContent = state.loaded ? t('noMatches') : t('treeWaiting'); tree.append(empty); }
   $('treeNote').textContent = filtered.length > 1200 ? t('limit', format(filtered.length)) : t(state.tab === 'layers' ? 'layerCount' : 'objectCount', format(filtered.length));
@@ -340,8 +409,7 @@ async function loadModel(message) {
   clearTimeout(loadTimer); clearModel();
   lastLoad = message; state.filename = message.filename || t('fallbackName'); state.bytes = message.bytes || 0;
   state.loading = true; $('loading').hidden = false; $('error').hidden = true; $('warnings').hidden = true;
-  $('filename').textContent = state.filename; $('filename').title = state.filename;
-  $('subtitle').textContent = t('brand');
+  document.title = state.filename;
   $('status').textContent = t('reading');
   setProgress(t('readFile'), t('localOnly'), 18);
   loadTimer = setTimeout(() => {
@@ -418,7 +486,7 @@ async function loadModel(message) {
       const row = document.createElement('div'); row.textContent = text; $('metadata').append(row);
     }
     state.loaded = true; state.loading = false;
-    applyMode(state.mode); updateSection(); fitAll();
+    applyMode(state.mode); updateSection(); fitAll(state.view);
     if (bounds().isEmpty()) fitBox(bounds(false));
     $('loading').hidden = true;
     $('status').textContent = t('status', format(state.records.length), format(Math.round(triangles)));
@@ -438,14 +506,39 @@ async function loadModel(message) {
 
 function wireEvents() {
   document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => applyMode(b.dataset.mode)));
-  document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => {
-    state.view = b.dataset.view; fitAll(); document.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('active', x === b));
-  }));
-  $('fit').onclick = fitAll; $('resetVisibility').onclick = resetVisibility; $('showAll').onclick = showAll;
+  for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => chooseView(b.dataset.view);
+  const menu = $('viewMenu');
+  for (const b of menu.querySelectorAll('[data-projection]')) b.onclick = () => {
+    if ((b.dataset.projection === 'parallel') !== state.ortho) toggleProjection();
+    menu.open = false; menu.querySelector('summary').focus();
+  };
+  document.addEventListener('pointerdown', e => { if (!menu.contains(e.target)) menu.open = false; });
+  syncViewControls();
+  $('fit').onclick = () => fitAll(); $('resetVisibility').onclick = resetVisibility; $('showAll').onclick = showAll;
   $('sectionToggle').onclick = toggleSection; $('sectionAxis').onchange = updateSection; $('sectionSlider').oninput = updateSection;
-  $('projection').onclick = toggleProjection; $('search').oninput = renderTree;
-  $('toggleSidebar').onclick = () => { document.body.classList.toggle('sidebar-hidden'); resize(); };
-  $('theme').onclick = () => { document.body.classList.toggle('light'); $('theme').textContent = document.body.classList.contains('light') ? t('dark') : t('light'); invalidate(); };
+  $('search').oninput = renderTree;
+  function setPanel(open) {
+    document.body.classList.toggle('sidebar-hidden', !open);
+    $('toggleSidebar').setAttribute('aria-expanded', open); resize();
+  }
+  const narrow = matchMedia('(max-width:620px)');
+  setPanel(!narrow.matches);
+  narrow.addEventListener('change', () => setPanel(!narrow.matches));
+  $('toggleSidebar').onclick = () => setPanel(document.body.classList.contains('sidebar-hidden'));
+  function setLight(light) {
+    document.body.classList.toggle('light', light);
+    $('theme').lastElementChild.textContent = light ? t('dark') : t('light');
+  }
+  let theme;
+  try { theme = localStorage.getItem('Rhino3DQL.theme'); } catch {}
+  const preferredLight = matchMedia('(prefers-color-scheme: light)');
+  setLight(theme ? theme === 'light' : preferredLight.matches);
+  preferredLight.addEventListener('change', () => { if (!theme) setLight(preferredLight.matches); });
+  $('theme').onclick = () => {
+    const light = !document.body.classList.contains('light');
+    theme = light ? 'light' : 'dark'; setLight(light);
+    try { localStorage.setItem('Rhino3DQL.theme', theme); } catch {}
+  };
   $('grid').onclick = () => { state.grid = !state.grid; grid.visible = state.grid; $('grid').classList.toggle('active', state.grid); invalidate(); };
   $('isolate').onclick = () => { if (state.selected) { state.isolated = !state.isolated; $('isolate').classList.toggle('active', state.isolated); updateVisibility(); } };
   for (const tab of ['layers', 'objects']) $(tab + 'Tab').onclick = () => {
@@ -454,6 +547,8 @@ function wireEvents() {
   $('closeWarnings').onclick = () => $('warnings').hidden = true;
   $('retry').onclick = () => { if (lastLoad) loadModel(lastLoad); };
   document.addEventListener('keydown', e => {
+    if (menu.open && e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); return; }
+    if (e.key === ' ' && e.target.closest('button,summary')) return;
     const editing = e.target.closest('input,textarea,select,[contenteditable=true]');
     if (editing) { if (e.key === 'Escape') { e.target.blur(); e.preventDefault(); } return; }
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
@@ -467,7 +562,7 @@ function wireEvents() {
       case 'w': applyMode(state.mode === 'wire' ? 'original' : 'wire'); break;
       case 'c': applyMode(state.mode === 'color' ? 'original' : 'color'); break;
       case 'i': $('isolate').click(); break;
-      case '1': case '2': case '3': case '4': document.querySelectorAll('[data-view]')[Number(e.key) - 1].click(); break;
+      case '1': case '2': case '3': case '4': chooseView(['iso','front','right','top'][Number(e.key) - 1]); break;
     }
   });
   window.addEventListener('beforeunload', dispose);
