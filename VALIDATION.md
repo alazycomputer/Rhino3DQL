@@ -1,6 +1,6 @@
 # Rhino3DQL validation
 
-## v0.2.6 Beta
+## v0.2.6
 
 - The Windows host transfer suite passed all 17 assertions. Both saved-camera parser tests passed.
 - A Windows WPF/WebView2 host loaded the packaged plugin with a scratch copy of a Rhino 9-format village model. PNG, JPEG and TIFF decoded at the requested dimensions. The suite exercised 0.5× through 3× output, JPEG quality, Pen capture, camera preservation and retry after an unavailable destination. The source file hash stayed the same.

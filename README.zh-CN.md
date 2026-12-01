@@ -1,6 +1,6 @@
-# Rhino3DQL v0.2.6 Beta
+# Rhino3DQL v0.2.6 正式版
 
-> [下载 v0.2.6 Beta（.qlplugin）](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [版本说明](docs/RELEASE-NOTES.md)
+> [下载 v0.2.6 正式版（.qlplugin）](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [版本说明](docs/RELEASE-NOTES.md)
 
 基于 [Lech-S 原版 v1.0.2](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer)。默认跟随 Windows 界面语言，也可在工具栏选择 English 或简体中文。切换语言会重新载入模型并重置视图，语言选择会保留。若 QuickLook 仍打开原版，请停用原版后再试。
 

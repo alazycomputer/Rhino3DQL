@@ -1,6 +1,6 @@
 # Release notes
 
-## Rhino3DQL v0.2.6 Beta
+## Rhino3DQL v0.2.6 Final
 
 Preview Rhino models in Windows File Explorer with QuickLook. This release adds a Rhino-style viewport with nine display modes, adjustable Pen line weight, saved cameras, sun direction controls and borderless immersive view.
 
@@ -10,7 +10,7 @@ Preview Rhino models in Windows File Explorer with QuickLook. This release adds 
 
 **Install or update.** Select `QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin` in File Explorer, press **Space** with QuickLook running, choose **Install**, then restart QuickLook.
 
-[Gallery and shortcuts](https://github.com/ferelvishal/Rhino3DQL/blob/v0.2.6/README.md) · [Validation](https://github.com/ferelvishal/Rhino3DQL/blob/v0.2.6/VALIDATION.md)
+[Gallery and shortcuts](https://github.com/ferelvishal/Rhino3DQL/blob/main/README.md) · [Validation](https://github.com/ferelvishal/Rhino3DQL/blob/main/VALIDATION.md)
 
 ### Commit history through v0.2.6
 

@@ -4,7 +4,7 @@
 
 | Version | Changes |
 | --- | --- |
-| [v0.2.6 Beta](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.6) | Save the current viewport as PNG, JPEG or TIFF beside the model, with output size and JPEG quality controls. |
+| [v0.2.6 Final](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.6) | Save the current viewport as PNG, JPEG or TIFF beside the model, with output size and JPEG quality controls. |
 | [v0.2.5](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.5) | Adjust Pen line weight and sun direction, switch cameras in the Named views panel, and read object details at the lower left. Archived package. |
 | [v0.2.4](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.4) | Restore saved Rhino cameras, draw visible contours in Pen mode, and preview materials with lighting tuned against Rhino 9. |
 | [v0.2.3](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.3) | Compare lit materials with unlit material colors, or inspect surfaces in Shaded, Ghosted and Arctic modes. |
@@ -16,7 +16,7 @@
 
 [Browse all tags](https://github.com/ferelvishal/Rhino3DQL/tags)
 
-## Rhino3DQL 0.2.6 Beta
+## Rhino3DQL 0.2.6 Final
 
 - Added viewport export to PNG, JPEG and TIFF with resolution and JPEG quality controls.
 - Added adjustable Pen line weight, sun direction controls and a docked Named views panel. Moved selected-object information to the lower left of the viewport.

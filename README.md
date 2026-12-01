@@ -2,11 +2,11 @@
 
 Select a Rhino `.3dm` file in Windows File Explorer and press **Space**. Rhino3DQL opens an interactive, read-only QuickLook preview that runs offline without a Rhino installation.
 
-[Download v0.2.6 Beta (.qlplugin)](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [Installation](#install) · [Version history](CHANGELOG.md#version-index) · [简体中文](README.zh-CN.md)
+[Download v0.2.6 Final (.qlplugin)](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [Installation](#install) · [Version history](CHANGELOG.md#version-index) · [简体中文](README.zh-CN.md)
 
 ## Inside the preview
 
-Japanese Village in **v0.2.6 Beta**.
+Japanese Village in **v0.2.6 Final**.
 
 [![Aerial view of the village, mountain river and Layers panel](docs/screenshots/rendered-overview.png)](docs/screenshots/rendered-overview.png)
 
