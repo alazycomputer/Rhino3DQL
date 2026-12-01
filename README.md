@@ -10,6 +10,8 @@ An English and Simplified Chinese fork of [Lech-S’s Rhino viewer](https://gith
 
 **Rhino3DQL v0.1 preview**, based on upstream v1.0.2. The toolbar language picker follows your Windows UI language and remembers your override. Switching languages reloads the model and resets the view.
 
+The v0.2.1 development build adds **Immersive view** to the toolbar. It fills the current monitor and keeps orbit, pan and zoom available. Choose **Exit immersive view** or press **Esc** to return to the same model and camera.
+
 ## Features
 
 - Local, read-only previews without a Rhino installation. JavaScript and WASM resources are bundled; models are not uploaded.

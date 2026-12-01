@@ -111,3 +111,12 @@ footer {min-height:28px;gap:10px;padding:2px 7px;border-top:1px solid var(--line
 .cube.wire i:nth-child(1)::after {transform-origin:50% 27%}
 .cube.wire i:nth-child(2)::after {transform-origin:26% 65%}
 .cube.wire i:nth-child(3)::after {transform-origin:74% 65%}
+
+#tree {position:relative;overflow-anchor:none}
+.tree-window {position:absolute;inset-inline:0}
+#warnings:has(details[open]) {max-height:28vh}
+#decoderDetails summary {cursor:pointer}
+#exitImmersive {display:none;position:absolute;top:12px;right:12px;z-index:2;background:var(--chrome);color:var(--text);border:1px solid var(--line);padding:6px 10px}
+body.immersive #exitImmersive {display:block}
+body.immersive :is(header,footer,aside,.view-tabs,#warnings),
+body.immersive #viewport > :not(canvas:first-child,#exitImmersive) {display:none!important}

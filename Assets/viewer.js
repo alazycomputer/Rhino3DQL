@@ -12,7 +12,7 @@ const state = { records: [], layers: [], selected: null, mode: 'original', tab: 
   section: false, sectionAxis: 'X', scale: 1, unit: '', loading: false, loaded: false, warnings: [],
   filename: '', bytes: 0, disposed: false, grid: true, ortho: false, view: 'iso' };
 let renderer, scene, camera, controls, model, normalizer, loader, ground, grid, selectionBox;
-let resizeObserver, pendingFrame = false, loadSequence = 0, lastLoad = null, loadAbort = null, loadTimer;
+let treeObserver, resizeObserver, pendingFrame = false, loadSequence = 0, lastLoad = null, loadAbort = null, loadTimer;
 const viewport = $('viewport');
 const raycaster = new THREE.Raycaster();
 raycaster.params.Line.threshold = 0.035;
@@ -29,16 +29,45 @@ function errorMessage(message) {
   if (typeof message === 'string') return message;
   return message?.error?.message || message?.message || t('parseError');
 }
+function setImmersive(active) {
+  document.body.classList.toggle('immersive', active);
+  if (grid) grid.visible = !active && state.grid;
+  if (selectionBox) selectionBox.visible = !active && visibleInHierarchy(state.selected.object);
+  (active ? $('exitImmersive') : $('enterImmersive')).focus();
+  resize();
+}
+function requestImmersive(active) {
+  if (active && !state.loaded) return;
+  if (window.chrome?.webview) post({ type: active ? 'enterImmersive' : 'exitImmersive' });
+  else if (active) document.documentElement.requestFullscreen().catch(console.warn);
+  else if (document.fullscreenElement) document.exitFullscreen().catch(console.warn);
+}
 function showError(message) {
+  if (document.body.classList.contains('immersive')) requestImmersive(false);
+  $('enterImmersive').disabled = true;
   $('loading').hidden = true; $('error').hidden = false;
   $('errorDetail').textContent = errorMessage(message);
   state.loading = false; state.loaded = false;
   $('status').textContent = t('previewFailed');
   post({ type: 'error', message: errorMessage(message) });
 }
-function warn(messages) {
+function warn(messages, diagnostics = []) {
+  const groups = new Map();
+  for (const entry of diagnostics) {
+    const label = typeof entry === 'string' ? entry : [entry?.type, entry?.message].filter(Boolean).join(' — ');
+    if (label) groups.set(label, (groups.get(label) || 0) + 1);
+  }
+  const list = $('decoderMessages');
+  list.replaceChildren();
+  for (const [label, count] of groups) {
+    const item = document.createElement('li');
+    item.textContent = count === 1 ? label : label + ' (×' + format(count) + ')';
+    list.append(item);
+  }
+  $('decoderDetails').open = false;
+  $('decoderDetails').hidden = groups.size === 0;
   state.warnings = [...new Set(messages.filter(Boolean))];
-  $('warnings').hidden = state.warnings.length === 0;
+  $('warnings').hidden = state.warnings.length === 0 && groups.size === 0;
   $('warningText').textContent = state.warnings.join('  ·  ');
 }
 function invalidate() {
@@ -98,7 +127,7 @@ function initRenderer() {
   let down = null;
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, button: e.button }; });
   renderer.domElement.addEventListener('pointerup', e => {
-    if (!down || down.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+    if (document.body.classList.contains('immersive') || !down || down.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
     const hit = pick(e); selectRecord(hit ? state.records.find(r => r.object === hit.object) : null);
   });
   renderer.domElement.addEventListener('dblclick', e => { const hit = pick(e); if (hit) fitBox(new THREE.Box3().setFromObject(hit.object)); });
@@ -117,11 +146,11 @@ function visibleInHierarchy(object) {
   return true;
 }
 function bounds(onlyVisible = true) {
-  const box = new THREE.Box3();
+  const box = new THREE.Box3(), objectBox = new THREE.Box3();
   for (const r of state.records) {
     if (onlyVisible && !visibleInHierarchy(r.object)) continue;
     if (!r.object.geometry.boundingBox) r.object.geometry.computeBoundingBox();
-    if (r.object.geometry.boundingBox) box.union(r.object.geometry.boundingBox.clone().applyMatrix4(r.object.matrixWorld));
+    if (r.object.geometry.boundingBox) box.union(objectBox.copy(r.object.geometry.boundingBox).applyMatrix4(r.object.matrixWorld));
   }
   return box;
 }
@@ -175,11 +204,20 @@ function layerVisible(index) {
   }
   return true;
 }
+function refreshVisibleBounds() {
+  const label = $('liveBounds');
+  if (!label) return;
+  const box = bounds();
+  label.textContent = t('bounds', box.isEmpty() ? t('noVisible') : dimensions(box.getSize(new THREE.Vector3()).divideScalar(state.scale)));
+}
 function updateVisibility() {
+  const visibility = new Map();
   for (const r of state.records) {
-    r.object.visible = r.on && layerVisible(r.layerIndex) && (!state.isolated || r === state.selected);
+    if (!visibility.has(r.layerIndex)) visibility.set(r.layerIndex, layerVisible(r.layerIndex));
+    r.object.visible = r.on && visibility.get(r.layerIndex) && (!state.isolated || r === state.selected);
   }
-  if (selectionBox && state.selected) selectionBox.visible = visibleInHierarchy(state.selected.object);
+  refreshVisibleBounds();
+  if (selectionBox && state.selected) selectionBox.visible = !document.body.classList.contains('immersive') && visibleInHierarchy(state.selected.object);
   renderTree(); invalidate();
 }
 function resetVisibility() {
@@ -198,10 +236,14 @@ function selectRecord(record) {
   if (record) {
     const box = new THREE.Box3().setFromObject(record.object);
     selectionBox = new THREE.Box3Helper(box, 0x77c7b4); scene.add(selectionBox);
+    selectionBox.visible = visibleInHierarchy(record.object);
     const size = box.getSize(new THREE.Vector3()).divideScalar(state.scale);
     $('selection').textContent = t('selection', record.name, record.type, dimensions(size));
-  } else if (state.isolated) {
-    state.isolated = false; $('isolate').classList.remove('active'); updateVisibility();
+  }
+  if (state.isolated) {
+    if (!record) { state.isolated = false; $('isolate').classList.remove('active'); }
+    updateVisibility();
+    return;
   }
   renderTree(); invalidate();
 }
@@ -349,14 +391,38 @@ function unitLabel(settings) {
   const s = String(u?.name || u || '');
   return Object.entries({ Millimeters: 'mm', Centimeters: 'cm', Kilometers: 'km', Meters: 'm', Inches: 'in', Feet: 'ft', Microns: 'μm' }).find(([key]) => s.includes(key))?.[1] || '';
 }
+const rowHeight = 25; // Matches .tree-row in viewer.css.
+const treeScroll = $('tree').parentElement;
+let treeItems = [], windowStart = -1, windowEnd = -1;
+const layerCounts = new Map();
 function renderTree() {
-  const tree = $('tree'); tree.replaceChildren();
   $('countHeading').textContent = t(state.tab === 'layers' ? 'countHeading' : 'typeHeading');
   const query = $('search').value.trim().toLocaleLowerCase();
   const items = state.tab === 'layers' ? state.layers : state.records;
-  const filtered = items.filter(item => item.name.toLocaleLowerCase().includes(query));
-  for (const item of filtered.slice(0, 1200)) {
+  treeItems = query ? items.filter(item => item.name.toLocaleLowerCase().includes(query)) : items;
+  $('tree').style.height = treeItems.length ? (treeItems.length * rowHeight) + 'px' : '';
+  $('treeNote').textContent = t(state.tab === 'layers' ? 'layerCount' : 'objectCount', format(treeItems.length));
+  renderTreeWindow(true);
+}
+function renderTreeWindow(force = false) {
+  const tree = $('tree');
+  const first = Math.min(treeItems.length, Math.floor(treeScroll.scrollTop / rowHeight));
+  const start = Math.max(0, first - 6);
+  const end = Math.min(treeItems.length, first + Math.ceil(treeScroll.clientHeight / rowHeight) + 6);
+  if (!force && start === windowStart && end === windowEnd) return;
+  windowStart = start; windowEnd = end;
+  const focused = tree.contains(document.activeElement) ? document.activeElement : null;
+  const focusIndex = focused?.closest('[data-index]')?.dataset.index;
+  const segment = document.createElement('div');
+  segment.className = 'tree-window';
+  segment.style.top = (start * rowHeight) + 'px';
+  tree.replaceChildren(segment);
+  for (let i = start; i < end; i++) {
+    const item = treeItems[i];
     const row = document.createElement('div'); row.className = 'tree-row'; row.setAttribute('role', 'treeitem');
+    row.dataset.index = i;
+    row.setAttribute('aria-setsize', treeItems.length);
+    row.setAttribute('aria-posinset', i + 1);
     row.classList.toggle('off', !item.on); row.classList.toggle('selected', state.tab === 'objects' && item === state.selected);
     const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = item.on;
     checkbox.setAttribute('aria-label', t('showObject') + item.name);
@@ -381,13 +447,16 @@ function renderTree() {
       name.style.setProperty('--indent', (depth * 10) + 'px');
     }
     const count = document.createElement('span'); count.className = 'tree-count';
-    count.textContent = state.tab === 'layers' ? String(state.records.filter(r => r.layerIndex === item.index).length) : item.type;
-    row.append(name, swatch, checkbox, count); tree.append(row);
+    count.textContent = state.tab === 'layers' ? String(layerCounts.get(item.index) || 0) : item.type;
+    row.append(name, swatch, checkbox, count); segment.append(row);
+    if (String(i) === focusIndex) (focused.tagName === 'INPUT' ? checkbox : name).focus({ preventScroll: true });
   }
-  if (!filtered.length) { const empty = document.createElement('p'); empty.className = 'tree-empty'; empty.textContent = state.loaded ? t('noMatches') : t('treeWaiting'); tree.append(empty); }
-  $('treeNote').textContent = filtered.length > 1200 ? t('limit', format(filtered.length)) : t(state.tab === 'layers' ? 'layerCount' : 'objectCount', format(filtered.length));
+  if (!treeItems.length) { const empty = document.createElement('p'); empty.className = 'tree-empty'; empty.textContent = state.loaded ? t('noMatches') : t('treeWaiting'); tree.append(empty); }
+
 }
 function clearModel() {
+  $('metadata').textContent = t('waiting'); $('enterImmersive').disabled = true;
+  if (document.body.classList.contains('immersive')) requestImmersive(false);
   selectRecord(null); state.isolated = false;
   const geometries = new Set(), materials = new Set(temporaryMaterials), textures = new Set();
   if (model) model.traverse(o => {
@@ -399,6 +468,7 @@ function clearModel() {
   textures.forEach(t => t.dispose()); geometries.forEach(g => g.dispose()); temporaryMaterials.clear();
   if (model) normalizer.remove(model);
   model = null; state.records = []; state.layers = []; state.selected = null; state.loaded = false;
+  layerCounts.clear(); treeScroll.scrollTop = 0; renderTree(); warn([]);
   normalizer.position.set(0, 0, 0); normalizer.scale.setScalar(1);
   loader?.dispose(); if (loader?.workerSourceURL) URL.revokeObjectURL(loader.workerSourceURL); loader = null;
 }
@@ -460,14 +530,13 @@ async function loadModel(message) {
         initial, on: initial, color: a.drawColor, originalMaterial: o.material, modes: {} };
       o.castShadow = o.isMesh; o.receiveShadow = false;
       state.records.push(record);
+      layerCounts.set(record.layerIndex, (layerCounts.get(record.layerIndex) || 0) + 1);
     });
     assignObjectColors(state.records);
-    const warnings = (model.userData.warnings || []).map(w => {
-      const text = typeof w === 'string' ? w : w.message || w.type || '';
-      return /mesh|brep|extrusion/i.test(text) ? t('meshWarning') : String(text);
-    });
+    const diagnostics = model.userData.warnings || [];
+    const warnings = diagnostics.some(w => w?.type === 'missing mesh') ? [t('meshWarning')] : [];
     if (!state.records.length) {
-      warn(warnings);
+      warn(warnings, diagnostics);
       throw new Error(t('noGeometry'));
     }
     model.updateWorldMatrix(true, true); updateVisibility();
@@ -482,15 +551,19 @@ async function loadModel(message) {
     state.records.forEach(r => { if (r.object.isMesh) triangles += (r.object.geometry.index?.count || r.object.geometry.attributes.position?.count || 0) / 3; });
     if (triangles > 1500000) warnings.push(t('denseMesh'));
     $('metadata').replaceChildren();
-    for (const text of [t('summary', format(state.records.length), format(state.layers.length)), t('triangles', format(Math.round(triangles))), t('bounds', dimensions(rawSize)), `${format(state.bytes / 1048576)} MiB · 3DM ${version || ''}`]) {
-      const row = document.createElement('div'); row.textContent = text; $('metadata').append(row);
+    for (const text of [t('summary', format(state.records.length), format(state.layers.length)), t('triangles', format(Math.round(triangles))), null, `${format(state.bytes / 1048576)} MiB · 3DM ${version || ''}`]) {
+      const row = document.createElement('div');
+      if (text === null) row.id = 'liveBounds';
+      else row.textContent = text;
+      $('metadata').append(row);
     }
+    refreshVisibleBounds(); $('enterImmersive').disabled = false;
     state.loaded = true; state.loading = false;
     applyMode(state.mode); updateSection(); fitAll(state.view);
     if (bounds().isEmpty()) fitBox(bounds(false));
     $('loading').hidden = true;
     $('status').textContent = t('status', format(state.records.length), format(Math.round(triangles)));
-    warn(warnings); renderTree(); post({ type: 'modelLoaded', count: state.records.length });
+    warn(warnings, diagnostics); renderTree(); post({ type: 'modelLoaded', count: state.records.length });
   } catch (error) {
     if (sequence === loadSequence && error.name !== 'AbortError') {
       if (/failed to fetch/i.test(errorMessage(error))) {
@@ -516,7 +589,23 @@ function wireEvents() {
   syncViewControls();
   $('fit').onclick = () => fitAll(); $('resetVisibility').onclick = resetVisibility; $('showAll').onclick = showAll;
   $('sectionToggle').onclick = toggleSection; $('sectionAxis').onchange = updateSection; $('sectionSlider').oninput = updateSection;
-  $('search').oninput = renderTree;
+  $('search').oninput = () => { treeScroll.scrollTop = 0; renderTree(); };
+  treeScroll.addEventListener('scroll', () => renderTreeWindow(), { passive: true });
+  treeObserver = new ResizeObserver(() => renderTreeWindow()); treeObserver.observe(treeScroll);
+  $('tree').addEventListener('keydown', e => {
+    const row = e.target.closest('[data-index]');
+    if (!row) return;
+    const index = Number(row.dataset.index);
+    const next = {ArrowUp: index - 1, ArrowDown: index + 1, Home: 0, End: treeItems.length - 1}[e.key];
+    if (next === undefined || next < 0 || next >= treeItems.length) return;
+    e.preventDefault();
+    treeScroll.scrollTop = Math.max(0, next * rowHeight - treeScroll.clientHeight / 2);
+    renderTreeWindow();
+    $('tree').querySelector('[data-index="' + next + '"] ' + (e.target.tagName === 'INPUT' ? 'input' : 'button'))?.focus({preventScroll:true});
+  });
+  $('enterImmersive').onclick = () => requestImmersive(true);
+  $('exitImmersive').onclick = () => requestImmersive(false);
+  document.addEventListener('fullscreenchange', () => setImmersive(Boolean(document.fullscreenElement)));
   function setPanel(open) {
     document.body.classList.toggle('sidebar-hidden', !open);
     $('toggleSidebar').setAttribute('aria-expanded', open); resize();
@@ -542,11 +631,15 @@ function wireEvents() {
   $('grid').onclick = () => { state.grid = !state.grid; grid.visible = state.grid; $('grid').classList.toggle('active', state.grid); invalidate(); };
   $('isolate').onclick = () => { if (state.selected) { state.isolated = !state.isolated; $('isolate').classList.toggle('active', state.isolated); updateVisibility(); } };
   for (const tab of ['layers', 'objects']) $(tab + 'Tab').onclick = () => {
-    state.tab = tab; $('layersTab').classList.toggle('active', tab === 'layers'); $('objectsTab').classList.toggle('active', tab === 'objects'); renderTree();
+    treeScroll.scrollTop = 0; state.tab = tab; $('layersTab').classList.toggle('active', tab === 'layers'); $('objectsTab').classList.toggle('active', tab === 'objects'); renderTree();
   };
   $('closeWarnings').onclick = () => $('warnings').hidden = true;
   $('retry').onclick = () => { if (lastLoad) loadModel(lastLoad); };
   document.addEventListener('keydown', e => {
+    if (document.body.classList.contains('immersive')) {
+      if (e.key === 'Escape') { e.preventDefault(); requestImmersive(false); }
+      return;
+    }
     if (menu.open && e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); return; }
     if (e.key === ' ' && e.target.closest('button,summary')) return;
     const editing = e.target.closest('input,textarea,select,[contenteditable=true]');
@@ -570,7 +663,7 @@ function wireEvents() {
 function dispose() {
   if (state.disposed) return;
   state.disposed = true; loadSequence++; loadAbort?.abort(); clearTimeout(loadTimer);
-  clearModel(); controls?.dispose(); resizeObserver?.disconnect();
+  clearModel(); treeObserver?.disconnect(); controls?.dispose(); resizeObserver?.disconnect();
   scene?.environment?.dispose(); ground?.geometry.dispose(); ground?.material.dispose();
   grid?.geometry.dispose(); grid?.material.dispose(); renderer?.dispose();
 }
@@ -581,6 +674,7 @@ try {
   if (window.chrome?.webview) {
     window.chrome.webview.addEventListener('message', e => {
       if (e.data?.type === 'load') loadModel(e.data);
+      else if (e.data?.type === 'immersiveChanged') setImmersive(e.data.active);
       else acceptHostTransfer(e.data);
     });
     post({ type: 'ready' });

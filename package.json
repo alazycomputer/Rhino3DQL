@@ -1,7 +1,7 @@
 {
   "private": true,
   "name": "quicklook-rhino3dm-viewer",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "scripts": { "build:web": "node build-web.cjs" },
   "dependencies": { "three": "0.186.1", "rhino3dm": "8.35.0" },
   "devDependencies": { "esbuild": "0.25.11" }

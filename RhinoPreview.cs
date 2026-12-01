@@ -33,6 +33,7 @@ namespace QuickLook.Plugin.Rhino3DQL
         private ModelTransfer modelTransfer;
         private WebView2 web;
         private TextBlock status;
+        private Window immersiveWindow;
         private bool started;
         private bool disposed;
         private readonly System.Windows.Threading.DispatcherTimer startupWatchdog = new System.Windows.Threading.DispatcherTimer();
@@ -140,7 +141,7 @@ namespace QuickLook.Plugin.Rhino3DQL
 
         private void NavigateViewer()
         {
-            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.2.0&language=" + PreviewLanguage.Preference
+            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.2.1&language=" + PreviewLanguage.Preference
                 + "&system=" + Uri.EscapeDataString(PreviewLanguage.SystemLanguage));
         }
 
@@ -206,6 +207,8 @@ namespace QuickLook.Plugin.Rhino3DQL
                         if (message.TryGetValue("message", out error))
                             Log(new IOException("Viewer: " + Convert.ToString(error)));
                         break;
+                    case "enterImmersive": EnterImmersive(); break;
+                    case "exitImmersive": ExitImmersive(); break;
                     case "modelLoaded": status.Visibility = Visibility.Collapsed; break;
                     case "close": SendQuickLookCommand("Close"); break;
                     case "fullscreen": SendQuickLookCommand("Fullscreen"); break;
@@ -244,6 +247,63 @@ namespace QuickLook.Plugin.Rhino3DQL
             }
         }
 
+        private void EnterImmersive()
+        {
+            var owner = Window.GetWindow(this);
+            if (owner == null || immersiveWindow != null || disposed) return;
+            var ownerHandle = new System.Windows.Interop.WindowInteropHelper(owner).Handle;
+            var bounds = System.Windows.Forms.Screen.FromHandle(ownerHandle).Bounds;
+            var window = new Window {
+                Owner = owner, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+                ShowInTaskbar = false, Background = Brushes.Black, Width = 1, Height = 1,
+                WindowStartupLocation = WindowStartupLocation.Manual
+            };
+            immersiveWindow = window;
+            window.Closed += OnImmersiveClosed;
+            try
+            {
+                Children.Remove(web);
+                window.Content = web;
+                window.Show();
+                var handle = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+                if (!SetWindowPos(handle, IntPtr.Zero, bounds.Left, bounds.Top, bounds.Width, bounds.Height, 0x0040))
+                    throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+                web.Focus();
+                web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"immersiveChanged\",\"active\":true}");
+            }
+            catch
+            {
+                ExitImmersive();
+                throw;
+            }
+        }
+
+        private void OnImmersiveClosed(object sender, EventArgs e)
+        {
+            var window = (Window)sender;
+            window.Closed -= OnImmersiveClosed;
+            immersiveWindow = null;
+            window.Content = null;
+            if (disposed || web == null) return;
+            if (!Children.Contains(web)) Children.Insert(0, web);
+            web.Focus();
+            try
+            {
+                if (web.CoreWebView2 != null)
+                    web.CoreWebView2.PostWebMessageAsJson("{\"type\":\"immersiveChanged\",\"active\":false}");
+            }
+            catch (InvalidOperationException ex) { Log(ex); } // Renderer may have exited.
+            catch (COMException ex) { Log(ex); }
+        }
+
+        private void ExitImmersive()
+        {
+            if (immersiveWindow != null) immersiveWindow.Close();
+        }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, uint flags);
+
         private void CancelModelTransfer()
         {
             var current = modelTransfer;
@@ -281,6 +341,7 @@ namespace QuickLook.Plugin.Rhino3DQL
         {
             if (disposed) return;
             startupWatchdog.Stop();
+            ExitImmersive();
             status.Text = text;
             status.Visibility = Visibility.Visible;
             if (web != null) web.Visibility = Visibility.Collapsed;
@@ -301,6 +362,7 @@ namespace QuickLook.Plugin.Rhino3DQL
         {
             if (disposed) return;
             disposed = true;
+            ExitImmersive();
             startupWatchdog.Stop();
             CancelModelTransfer();
             Loaded -= OnLoaded;

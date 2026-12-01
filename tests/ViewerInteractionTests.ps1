@@ -1,0 +1,108 @@
+﻿param(
+    [Parameter(Mandatory=$true)][string]$Model,
+    [Parameter(Mandatory=$true)][string]$Package,
+    [switch]$ExpectDecoderDetails
+)
+# Run with Windows PowerShell -STA against a model with more than 1,200 previewable objects.
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName PresentationFramework,WindowsBase,System.Web.Extensions,System.IO.Compression.FileSystem
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+$qa = Join-Path $root ('dist\qa-' + $PID)
+[IO.Directory]::CreateDirectory($qa) | Out-Null
+$plugin = (Resolve-Path -LiteralPath $Package).Path
+[IO.Compression.ZipFile]::ExtractToDirectory($plugin,$qa)
+$env:WEBVIEW2_USER_DATA_FOLDER = Join-Path $qa 'browser-data'
+$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--enable-unsafe-swiftshader'
+[void][Reflection.Assembly]::LoadFrom((Join-Path $root 'lib\QuickLook.Common.dll'))
+foreach($dll in @('Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.Wpf.dll','QuickLook.Plugin.Rhino3DQL.dll')) {
+    $assembly = [Reflection.Assembly]::LoadFrom((Join-Path $qa $dll))
+}
+$flags = [Reflection.BindingFlags]'Instance,NonPublic'
+$static = [Reflection.BindingFlags]'Static,NonPublic'
+$type = $assembly.GetType('QuickLook.Plugin.Rhino3DQL.RhinoPreview',$true)
+$lang = $assembly.GetType('QuickLook.Plugin.Rhino3DQL.PreviewLanguage',$true)
+# Direct the test instance's settings into the disposable package extraction.
+$lang.GetField('Folder',$static).SetValue($null,$qa)
+$lang.GetField('SettingsFile',$static).SetValue($null,(Join-Path $qa 'language.txt'))
+$setLanguage = $lang.GetMethod('SetPreference',$static)
+[void]$setLanguage.Invoke($null,@('en'))
+function Pump {
+    $frame = New-Object Windows.Threading.DispatcherFrame
+    $frameTimer = New-Object Windows.Threading.DispatcherTimer
+    $frameTimer.Interval = [TimeSpan]::FromMilliseconds(80)
+    $frameTimer.Add_Tick({ $frameTimer.Stop(); $frame.Continue = $false })
+    $frameTimer.Start()
+    [Windows.Threading.Dispatcher]::PushFrame($frame)
+}
+function Evaluate([string]$expression) {
+    $op = $web.CoreWebView2.ExecuteScriptAsync($expression)
+    while (-not $op.IsCompleted) { Pump }
+    $op.GetAwaiter().GetResult()
+}
+function WaitForModel {
+    $deadline = [DateTime]::UtcNow.AddSeconds(150)
+    while ([DateTime]::UtcNow -lt $deadline) {
+        Pump
+        $script:web = $type.GetField('web',$flags).GetValue($preview)
+        if ($web -and $web.CoreWebView2) {
+            $count = Evaluate "window.__rhinoViewer?.state.loaded ? __rhinoViewer.state.records.length : 0"
+            if ([int]$count -gt 0) { return [int]$count }
+        }
+    }
+    throw 'Timed out waiting for geometry in the packaged viewer'
+}
+$path = (Resolve-Path -LiteralPath $Model).Path
+$preview = [Activator]::CreateInstance($type,@($path.PSObject.BaseObject))
+$window = New-Object Windows.Window
+$window.Width=1120; $window.Height=760; $window.Left=-2000; $window.Top=0; $window.ShowInTaskbar=$false; $window.ShowActivated=$false
+$window.Content=$preview
+try {
+    $window.Show()
+    $objectCount = WaitForModel
+    if ($objectCount -le 1200) { throw 'Use a model with more than 1,200 objects' }
+    function Check([string]$expression) {
+        $result = Evaluate $expression
+        if ($result -ne 'true') { throw "Check failed ($result): $expression" }
+    }
+    function WaitFor([string]$expression) {
+        $until = [DateTime]::UtcNow.AddSeconds(10)
+        do {
+            Pump
+            if ((Evaluate $expression) -eq 'true') { return }
+        } while ([DateTime]::UtcNow -lt $until)
+        throw "Timed out: $expression"
+    }
+    [void](Evaluate "window.el=id=>document.getElementById(id);window.s=__rhinoViewer.state;window.list=el('tree').parentElement;el('showAll').click();window.fullBounds=el('liveBounds').textContent;el('objectsTab').click();list.scrollTop=list.scrollHeight")
+    WaitFor "!!el('tree').querySelector('[data-index=' + CSS.escape(String(s.records.length-1)) + ']')"
+    Check "el('tree').querySelectorAll('.tree-row').length < 100"
+    [void](Evaluate "el('tree').lastElementChild.lastElementChild.querySelector('button').click();el('isolate').click();")
+    Check "s.isolated && s.selected === s.records.at(-1) && s.records.filter(r=>r.object.visible).length === 1"
+    [void](Evaluate "el('tree').lastElementChild.lastElementChild.previousElementSibling.querySelector('button').click()")
+    Check "s.selected === s.records.at(-2) && s.selected.object.visible && el('liveBounds').textContent === 'Visible bounds: ' + el('selection').textContent.split(' · Bounds ').at(-1)"
+    [void](Evaluate "el('tree').lastElementChild.lastElementChild.previousElementSibling.querySelector('input').click()")
+    Check "el('liveBounds').textContent.includes('No visible geometry')"
+    [void](Evaluate "el('showAll').click()")
+    Check "el('liveBounds').textContent === fullBounds"
+    [void](Evaluate "el('search').value=s.records.at(-1).name;el('search').dispatchEvent(new Event('input'))")
+    Check "list.scrollTop === 0 && el('tree').querySelector('.tree-name').textContent.toLowerCase().includes(el('search').value.toLowerCase())"
+    [void](Evaluate "el('search').value='';el('search').dispatchEvent(new Event('input'))")
+    if ($ExpectDecoderDetails) {
+        Check "!el('decoderDetails').hidden && el('decoderMessages').children.length > 0"
+        Write-Host (Evaluate "el('decoderMessages').textContent.slice(0,400)")
+    }
+    [void](Evaluate "window.savedCamera=__rhinoViewer.camera;window.savedSelected=s.selected;el('enterImmersive').click()")
+    WaitFor "document.body.classList.contains('immersive')"
+    $full = $type.GetField('immersiveWindow',$flags).GetValue($preview)
+    if ($full.WindowStyle -ne 'None' -or $full.ResizeMode -ne 'NoResize') { throw 'Native window frame is visible' }
+    Check "innerWidth === screen.width && innerHeight === screen.height"
+    Check "Array.from(document.querySelectorAll('button,input,select,summary,canvas')).filter(e=>e.getClientRects().length).every(e=>e===el('exitImmersive')||e===el('viewport').firstElementChild) && el('exitImmersive').getClientRects().length === 1"
+    [void](Evaluate "el('exitImmersive').click()")
+    WaitFor "!document.body.classList.contains('immersive') && el('enterImmersive').getClientRects().length === 1"
+    Check "savedCamera === __rhinoViewer.camera && savedSelected === s.selected && s.loaded"
+    if ($type.GetField('immersiveWindow',$flags).GetValue($preview) -or !$preview.Children.Contains($web)) { throw 'Preview did not return to its owner' }
+    [void](Evaluate "el('enterImmersive').click()")
+    WaitFor "document.body.classList.contains('immersive')"
+    [void](Evaluate "document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
+    WaitFor "!document.body.classList.contains('immersive') && savedCamera === __rhinoViewer.camera"
+    Write-Host "PASS $($objectCount) objects, bounded row count, last-row isolation, live dimensions, monitor-sized immersive view and preserved preview."
+} finally { $preview.Dispose(); $window.Close() }

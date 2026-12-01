@@ -6,6 +6,8 @@
 
 在 Windows 资源管理器中选中 `.3dm` 文件，按空格打开三维预览。参考 StepViewer 的 QuickLook + WebView2 集成思路，采用独立实现的 C# 宿主和界面，使用 McNeel 官方 rhino3dm 与 Three.js Rhino3dmLoader 读取模型。
 
+v0.2.1 开发版在工具栏中新增**沉浸视图**。预览会铺满当前显示器，并支持旋转、平移和缩放。点击**退出沉浸视图**或按 **Esc** 可返回原来的模型与视角。
+
 ## 包内文件
 
 - `QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin`：已经编译、可直接安装的插件。

@@ -17,6 +17,7 @@
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="All" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2592.51" />
     <Reference Include="QuickLook.Common"><HintPath>lib\QuickLook.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Web.Extensions" />
   </ItemGroup>

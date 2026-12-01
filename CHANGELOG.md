@@ -1,5 +1,11 @@
 # Changelog
 
+## Rhino3DQL 0.2.1 — UI preview
+
+- Added a borderless immersive view with one exit control.
+- Made the full object list scrollable and searchable in large models.
+- Preserved decoder diagnostics and updated visible dimensions when hiding or isolating geometry.
+
 ## Rhino3DQL 0.2.0 — UI preview
 
 - Added Rhino-style viewport tabs, a projection menu, orientation axes, and a docked Layers and Objects panel.
