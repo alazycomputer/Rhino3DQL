@@ -1,5 +1,21 @@
 # Changelog
 
+## Version index
+
+| Version | Changes |
+| --- | --- |
+| [v0.2.6 Beta](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.6) | Save the current viewport as PNG, JPEG or TIFF beside the model, with output size and JPEG quality controls. |
+| [v0.2.5](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.5) | Adjust Pen line weight and sun direction, switch cameras in the Named views panel, and read object details at the lower left. Archived package. |
+| [v0.2.4](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.4) | Restore saved Rhino cameras, draw visible contours in Pen mode, and preview materials with lighting tuned against Rhino 9. |
+| [v0.2.3](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.3) | Compare lit materials with unlit material colors, or inspect surfaces in Shaded, Ghosted and Arctic modes. |
+| [v0.2.2](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.2) | Show the Rhino3DQL logo and a minimal progress indicator while the model opens. Archived package. |
+| [v0.2.1](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.1) | Enter borderless immersive view, scroll large object lists, and see bounds update when isolating geometry. |
+| [v0.2.0](https://github.com/ferelvishal/Rhino3DQL/tree/v0.2.0) | Navigate a Rhino-style viewport with view tabs, orientation axes, docked Layers and Objects, and light or dark themes. |
+| [v0.1.1](https://github.com/ferelvishal/Rhino3DQL/tree/v0.1.1) | Suspended installer beta. The setup program detected existing viewers and backed them up before replacement. |
+| [v0.1.0](https://github.com/ferelvishal/Rhino3DQL/tree/v0.1.0) | Preview models in English or Simplified Chinese, follow the Windows language, and remember a manual language choice. |
+
+[Browse all tags](https://github.com/ferelvishal/Rhino3DQL/tags)
+
 ## Rhino3DQL 0.2.6 Beta
 
 - Added viewport export to PNG, JPEG and TIFF with resolution and JPEG quality controls.
