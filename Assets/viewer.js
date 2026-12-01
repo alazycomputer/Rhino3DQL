@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Rhino3dmLoader } from 'three/addons/loaders/3DMLoader.js';
 import { activeViewId, usableView } from './saved-views.js';
 import { PenPass } from './pen-pass.js';
+import { wireSnippetExport } from './snippet-export.js';
 import { prepareRhinoColors, displayMaterial } from './display-materials.js';
 import { readHostModel, acceptHostTransfer } from './host-transfer.js';
 
@@ -13,8 +14,10 @@ const $ = id => document.getElementById(id);
 const post = data => window.chrome?.webview?.postMessage(data);
 const state = { records: [], layers: [], selected: null, mode: 'original', tab: 'layers', isolated: false,
   section: false, sectionAxis: 'X', scale: 1, unit: '', loading: false, loaded: false, warnings: [],
-  filename: '', bytes: 0, disposed: false, grid: true, ortho: false, view: 'iso' };
+  filename: '', bytes: 0, disposed: false, grid: true, penWeight: 1, savedViewIndex: -1, ortho: false, view: 'iso' };
 let savedViews = [], penPass;
+let sunLight;
+const defaultSun = new THREE.Vector3(-8,-10,16);
 let renderer, scene, camera, controls, model, normalizer, loader, ground, grid, selectionBox;
 let treeObserver, resizeObserver, pendingFrame = false, loadSequence = 0, lastLoad = null, loadAbort = null, loadTimer;
 const viewport = $('viewport');
@@ -51,7 +54,7 @@ function requestImmersive(active) {
 }
 function showError(message) {
   if (document.body.classList.contains('immersive')) requestImmersive(false);
-  $('enterImmersive').disabled = true;
+  $('enterImmersive').disabled = true; $('openSnippet').disabled = true;
   $('loading').hidden = true; $('error').hidden = false;
   $('errorDetail').textContent = errorMessage(message);
   state.loading = false; state.loaded = false;
@@ -77,6 +80,12 @@ function warn(messages, diagnostics = []) {
   $('warnings').hidden = state.warnings.length === 0 && groups.size === 0;
   $('warningText').textContent = state.warnings.join('  ·  ');
 }
+function renderScene() {
+  if (state.mode === 'pen') {
+    penPass ??= new PenPass();
+    penPass.render(renderer, scene, camera, state.penWeight);
+  } else renderer.render(scene, camera);
+}
 function invalidate() {
   if (pendingFrame || state.disposed || !renderer) return;
   pendingFrame = true;
@@ -84,10 +93,7 @@ function invalidate() {
     pendingFrame = false;
     if (state.disposed) return;
     controls.update();
-    if (state.mode === 'pen') {
-      penPass ??= new PenPass();
-      penPass.render(renderer, scene, camera);
-    } else renderer.render(scene, camera);
+    renderScene();
     drawAxes();
   });
 }
@@ -117,12 +123,12 @@ function initRenderer() {
   room.dispose(); pmrem.dispose();
   scene.environmentIntensity = .28;
   scene.add(new THREE.HemisphereLight(0xffffff, 0xafb4ba, .66));
-  const key = new THREE.DirectionalLight(0xffffff, 1.6);
-  key.position.set(-8, -10, 16); key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
-  Object.assign(key.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .1, far: 80 });
-  key.shadow.normalBias = .025; key.shadow.bias = -.0002;
-  scene.add(key);
+  sunLight = new THREE.DirectionalLight(0xffffff, 1.6);
+  sunLight.position.copy(defaultSun); sunLight.castShadow = true;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  Object.assign(sunLight.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: .1, far: 80 });
+  sunLight.shadow.normalBias = .025; sunLight.shadow.bias = -.0002;
+  scene.add(sunLight);
   const fill = new THREE.DirectionalLight(0xffffff, .33); fill.position.set(10, 6, 8); scene.add(fill);
   normalizer = new THREE.Group(); scene.add(normalizer);
   ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({ opacity: .16 }));
@@ -280,6 +286,8 @@ function applyMode(mode) {
   state.mode = mode;
   $('displayMode').value = mode;
   viewport.dataset.mode = mode;
+  $('penOptions').hidden = mode !== 'pen';
+  $('unlitSun').hidden = !['pen','flat','wire'].includes(mode);
   const rendered = mode === 'original';
   renderer.toneMapping = rendered ? THREE.LinearToneMapping : THREE.NeutralToneMapping;
   renderer.toneMappingExposure = rendered ? 1.45 : 1;
@@ -370,7 +378,7 @@ function restoreView(index) {
   camera.setViewOffset(aspect, 1, (f.right + f.left) / (2*height), -(f.top + f.bottom) / (2*height), aspect, 1);
   controls.maxDistance = Math.max(controls.maxDistance, controls.target.distanceTo(camera.position) * 2);
   controls.update();
-  $('savedViews').value = String(index);
+  state.savedViewIndex = index;
   state.view = 'saved'; syncViewControls();
 }
 function loadSavedViews(id) {
@@ -378,34 +386,44 @@ function loadSavedViews(id) {
   const named = (model.userData.namedViews || []).filter(usableView);
   savedViews = layouts.concat(named);
   const picker = $('savedViews');
-  picker.replaceChildren(new Option(t('savedViews'), ''));
-  picker.options[0].disabled = true;
-  for (const [views, offset, label] of [[layouts, 0, 'viewports'], [named, layouts.length, 'namedViews']]) {
+  picker.replaceChildren();
+  state.savedViewIndex = -1;
+  for (const [views, offset, label] of [[named, layouts.length, 'namedViews'], [layouts, 0, 'viewports']]) {
     if (!views.length) continue;
-    const group = document.createElement('optgroup');
-    group.label = t(label);
-    views.forEach((v, i) => group.append(new Option(v.name || t('savedViews'), String(offset + i))));
-    picker.append(group);
+    const heading = document.createElement('h3');
+    heading.textContent = t(label);
+    picker.append(heading);
+    views.forEach((view, i) => {
+      const button = document.createElement('button');
+      button.dataset.savedView = offset + i;
+      button.title = button.textContent = view.name || t('savedViews');
+      button.onclick = () => restoreView(offset + i);
+      picker.append(button);
+    });
   }
-  picker.hidden = savedViews.length === 0;
-  if (!savedViews.length) return false;
+  if (!savedViews.length) {
+    picker.textContent = t('noViews');
+    return false;
+  }
   const index = layouts.findIndex(v => v.id === id);
   restoreView(index < 0 ? 0 : index);
   return true;
 }
 function syncViewControls() {
   const saved = state.view === 'saved';
-  const title = saved ? savedViews[Number($('savedViews').value)].name
+  const title = saved ? savedViews[state.savedViewIndex].name || t('savedViews')
     : t(state.view === 'iso' ? (state.ortho ? 'parallel' : 'perspective') : state.view);
   $('viewTitle').textContent = title;
-  if (!saved) $('savedViews').value = '';
+  for (const button of $('savedViews').querySelectorAll('button')) {
+    button.setAttribute('aria-pressed', saved && Number(button.dataset.savedView) === state.savedViewIndex);
+  }
   for (const b of document.querySelectorAll('[data-view]')) {
     b.classList.toggle('active', b.dataset.view === state.view);
     b.setAttribute('aria-pressed', b.dataset.view === state.view);
   }
   for (const b of document.querySelectorAll('[data-projection]'))
     b.setAttribute('aria-pressed', (b.dataset.projection === 'parallel') === state.ortho);
-  document.querySelector('[data-view="iso"]').textContent = (state.view === 'iso' ? title : t('perspective'));
+  document.querySelector('.view-tabs [data-view="iso"]').textContent = (state.view === 'iso' ? title : t('perspective'));
   controls.enableRotate = saved || state.view === 'iso';
   controls.mouseButtons.LEFT = controls.enableRotate ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
   invalidate();
@@ -515,7 +533,7 @@ function renderTreeWindow(force = false) {
 
 }
 function clearModel() {
-  $('metadata').textContent = t('waiting'); $('enterImmersive').disabled = true;
+  $('metadata').textContent = t('waiting'); $('enterImmersive').disabled = true; $('openSnippet').disabled = true;
   if (document.body.classList.contains('immersive')) requestImmersive(false);
   selectRecord(null); state.isolated = false;
   const geometries = new Set(), materials = new Set(temporaryMaterials), textures = new Set();
@@ -619,7 +637,7 @@ async function loadModel(message) {
       else row.textContent = text;
       $('metadata').append(row);
     }
-    refreshVisibleBounds(); $('enterImmersive').disabled = false;
+    refreshVisibleBounds(); $('enterImmersive').disabled = false; $('openSnippet').disabled = !window.chrome?.webview;
     state.loaded = true; state.loading = false;
     applyMode(state.mode); updateSection();
     if (!loadSavedViews(activeId)) {
@@ -643,15 +661,69 @@ async function loadModel(message) {
 }
 
 function wireEvents() {
+  wireSnippetExport(renderer, viewport, state, renderScene);
+  const weight = $('penWeight');
+  try {
+    const last = Number(localStorage.getItem('Rhino3DQL.penWeight'));
+    if (last >= Number(weight.min) && last <= Number(weight.max)) weight.value = last;
+  } catch {}
+  function updatePen() {
+    state.penWeight = weight.valueAsNumber;
+    $('penValue').value = state.penWeight.toFixed(2) + ' px';
+    invalidate();
+  }
+  updatePen();
+  weight.oninput = updatePen;
+  weight.onchange = () => { try { localStorage.setItem('Rhino3DQL.penWeight', weight.value); } catch {} };
+  function updateSun(reset = false) {
+    const azimuth = $('azimuth'), altitude = $('altitude');
+    if (reset) {
+      sunLight.position.copy(defaultSun);
+      azimuth.value = Math.round((THREE.MathUtils.radToDeg(Math.atan2(defaultSun.x,defaultSun.y)) + 360) % 360);
+      altitude.value = Math.round(THREE.MathUtils.radToDeg(Math.asin(defaultSun.z / defaultSun.length())));
+    } else {
+      const a = THREE.MathUtils.degToRad(azimuth.valueAsNumber), h = THREE.MathUtils.degToRad(altitude.valueAsNumber);
+      sunLight.position.set(Math.sin(a)*Math.cos(h), Math.cos(a)*Math.cos(h), Math.sin(h)).multiplyScalar(defaultSun.length());
+    }
+    $('azimuthValue').value = azimuth.value + '°';
+    $('altitudeValue').value = altitude.value + '°';
+    invalidate();
+  }
+  $('azimuth').oninput = $('altitude').oninput = () => updateSun();
+  $('resetSun').onclick = () => updateSun(true);
+  updateSun(true);
   $('displayMode').onchange = event => applyMode(event.target.value);
   for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => chooseView(b.dataset.view);
   const menu = $('viewMenu');
-  $('savedViews').onchange = e => { restoreView(Number(e.target.value)); menu.open = false; };
+
   for (const b of menu.querySelectorAll('[data-projection]')) b.onclick = () => {
     if ((b.dataset.projection === 'parallel') !== state.ortho) toggleProjection();
-    menu.open = false; menu.querySelector('summary').focus();
   };
-  document.addEventListener('pointerdown', e => { if (!menu.contains(e.target)) menu.open = false; });
+  let dock = 'layers';
+  function showDock(tab) {
+    dock = tab;
+    const tree = tab === 'layers' || tab === 'objects';
+    $('treePanel').hidden = !tree;
+    $('viewsPanel').hidden = tab !== 'views';
+    $('sunPanel').hidden = tab !== 'sun';
+    for (const button of document.querySelectorAll('[data-panel]')) {
+      const active = button.dataset.panel === tab;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active);
+    }
+    if (tree && tab !== state.tab) {
+      state.tab = tab; treeScroll.scrollTop = 0; renderTree();
+    }
+  }
+  document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => showDock(b.dataset.panel));
+  function dismissViews() {
+    showDock(state.tab);
+    if (narrow.matches) setPanel(false);
+  }
+  document.addEventListener('pointerdown', e => {
+    if (!menu.contains(e.target)) menu.open = false;
+    if (dock === 'views' && !$('sidebar').contains(e.target) && !$('toggleSidebar').contains(e.target)) dismissViews();
+  });
   syncViewControls();
   $('fit').onclick = () => fitAll(); $('resetVisibility').onclick = resetVisibility; $('showAll').onclick = showAll;
   $('sectionToggle').onclick = toggleSection; $('sectionAxis').onchange = updateSection; $('sectionSlider').oninput = updateSection;
@@ -696,17 +768,22 @@ function wireEvents() {
   };
   $('grid').onclick = () => { state.grid = !state.grid; grid.visible = state.grid; $('grid').classList.toggle('active', state.grid); invalidate(); };
   $('isolate').onclick = () => { if (state.selected) { state.isolated = !state.isolated; $('isolate').classList.toggle('active', state.isolated); updateVisibility(); } };
-  for (const tab of ['layers', 'objects']) $(tab + 'Tab').onclick = () => {
-    treeScroll.scrollTop = 0; state.tab = tab; $('layersTab').classList.toggle('active', tab === 'layers'); $('objectsTab').classList.toggle('active', tab === 'objects'); renderTree();
-  };
   $('closeWarnings').onclick = () => $('warnings').hidden = true;
   $('retry').onclick = () => { if (lastLoad) loadModel(lastLoad); };
   document.addEventListener('keydown', e => {
+    if ($('snippetDialog').open) return;
+    if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 's') {
+      e.preventDefault(); $('openSnippet').click(); return;
+    }
     if (document.body.classList.contains('immersive')) {
       if (e.key === 'Escape') { e.preventDefault(); requestImmersive(false); }
       return;
     }
     if (menu.open && e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); return; }
+    if (dock === 'views' && e.key === 'Escape') {
+      dismissViews(); $(narrow.matches ? 'toggleSidebar' : state.tab + 'Tab').focus();
+      e.preventDefault(); return;
+    }
     if (e.key === ' ' && e.target.closest('button,summary')) return;
     const editing = e.target.closest('input,textarea,select,[contenteditable=true]');
     if (editing) { if (e.key === 'Escape') { e.target.blur(); e.preventDefault(); } return; }

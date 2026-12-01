@@ -35,6 +35,7 @@ namespace QuickLook.Plugin.Rhino3DQL
         private readonly LoadingSplash splash = new LoadingSplash();
         private TextBlock status;
         private Window immersiveWindow;
+        private bool savingSnippet;
         private bool started;
         private bool disposed;
         private readonly System.Windows.Threading.DispatcherTimer startupWatchdog = new System.Windows.Threading.DispatcherTimer();
@@ -143,7 +144,7 @@ namespace QuickLook.Plugin.Rhino3DQL
 
         private void NavigateViewer()
         {
-            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.2.4&language=" + PreviewLanguage.Preference
+            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.2.6&language=" + PreviewLanguage.Preference
                 + "&system=" + Uri.EscapeDataString(PreviewLanguage.SystemLanguage));
         }
 
@@ -214,6 +215,7 @@ namespace QuickLook.Plugin.Rhino3DQL
                         if (message.TryGetValue("message", out error))
                             Log(new IOException("Viewer: " + Convert.ToString(error)));
                         break;
+                    case "saveSnippet": await SaveSnippetAsync(message); break;
                     case "enterImmersive": EnterImmersive(); break;
                     case "exitImmersive": ExitImmersive(); break;
                     case "modelLoaded": status.Visibility = Visibility.Collapsed; break;
@@ -222,6 +224,47 @@ namespace QuickLook.Plugin.Rhino3DQL
                 }
             }
             catch (Exception ex) { Log(ex); }
+        }
+
+        private async Task SaveSnippetAsync(Dictionary<string, object> message)
+        {
+            string id = Convert.ToString(message["id"]);
+            Guid parsed;
+            if (!Guid.TryParseExact(id, "D", out parsed)) return;
+            string filename = null, error = null;
+            bool ownsRequest = false;
+            try
+            {
+                if (savingSnippet) throw new InvalidOperationException("Another image is being saved.");
+                savingSnippet = ownsRequest = true;
+                string format = Convert.ToString(message["format"]);
+                int quality = Convert.ToInt32(message["quality"]), chars = Convert.ToInt32(message["chars"]);
+                if ((format != "png" && format != "jpg" && format != "tiff") || quality < 10 || quality > 100 ||
+                    chars < 32 || chars > 96 * 1024 * 1024 || chars % 4 != 0)
+                    throw new InvalidDataException("Invalid image export parameters.");
+                const int chunkChars = 256 * 1024;
+                using (var png = new MemoryStream(chars / 4 * 3))
+                {
+                    for (int offset = 0; offset < chars; offset += chunkChars)
+                    {
+                        if (disposed) return;
+                        string script = String.Format(System.Globalization.CultureInfo.InvariantCulture,
+                            "window.__readSnippetChunk('{0}',{1})", parsed.ToString("D"), offset);
+                        string result = await web.CoreWebView2.ExecuteScriptAsync(script);
+                        if (disposed) return;
+                        string chunk = json.Deserialize<string>(result);
+                        if (chunk == null || chunk.Length != Math.Min(chunkChars, chars - offset))
+                            throw new IOException("The image transfer was interrupted.");
+                        byte[] bytes = Convert.FromBase64String(chunk);
+                        png.Write(bytes, 0, bytes.Length);
+                    }
+                    filename = await Task.Run(() => SnippetImage.Save(path, png, format, quality));
+                }
+            }
+            catch (Exception ex) { error = ex.Message; Log(ex); }
+            finally { if (ownsRequest) savingSnippet = false; }
+            if (!disposed && web.CoreWebView2 != null)
+                web.CoreWebView2.PostWebMessageAsJson(json.Serialize(new { type = "snippetResult", id, filename, error }));
         }
 
         private async Task SendModelChunkAsync(string transferId, long offset)
