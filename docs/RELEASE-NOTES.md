@@ -12,6 +12,33 @@ Preview Rhino models in Windows File Explorer with QuickLook. This release adds 
 
 [Gallery and shortcuts](https://github.com/ferelvishal/Rhino3DQL/blob/v0.2.6/README.md) · [Validation](https://github.com/ferelvishal/Rhino3DQL/blob/v0.2.6/VALIDATION.md)
 
+### Commit history through v0.2.6
+
+#### Viewport and rendering
+
+- **Rhino-style viewport.** Added Perspective, Top, Front and Right tabs, a projection menu and orientation axes. Docked Layers and Objects beside the viewport and added light and dark themes. [f1d7c25](https://github.com/ferelvishal/Rhino3DQL/commit/f1d7c25ba98c7ac0d08081f3aa621b585b768005)
+- **Immersive view and large models.** Added a borderless view that returns to the same camera. The object list renders visible rows as you scroll, and the dimensions update when geometry is hidden or isolated. [5bde890](https://github.com/ferelvishal/Rhino3DQL/commit/5bde89030eb1f564ff980cf6b4a6ae3dda00e77e)
+- **Loading screen and material display.** Added the Rhino3DQL logo to the native and web loading screens. Rendered and Material colors give separate views of lit surfaces and their base colors. Shaded, Ghosted and Arctic offer additional ways to inspect geometry. [de202a3](https://github.com/ferelvishal/Rhino3DQL/commit/de202a3fd4f40c18ddb19e871a6bad30986d33de)
+- **Saved cameras and Pen mode.** Restored the active viewport and named camera projections from the model. Added visible contours and creases in Pen mode, added camera parser tests, and tuned Rendered lighting against a matching Rhino 9 view. [6628e60](https://github.com/ferelvishal/Rhino3DQL/commit/6628e60b43368784c9a27adfd5c7bd5a8d9d8215)
+- **Line weight, sunlight and image export.** Added the Pen line-weight slider, sun azimuth and altitude controls, and one-click switching in the Named views panel. Moved object information to the lower left. Added PNG, JPEG and TIFF export beside the model, with resolution and JPEG quality controls and tests for failed saves and retries. [5bf7eca](https://github.com/ferelvishal/Rhino3DQL/commit/5bf7ecac9bc77139cb72fb2a89b30ffd860c68b2)
+
+#### Packaging, gallery and release
+
+- **Package verification.** Recorded the requirement to rebuild the native .qlplugin after each change and check its identity, plugin DLL and offline assets before delivery. [6c15b4a](https://github.com/ferelvishal/Rhino3DQL/commit/6c15b4ab78abdf1db8552d76b17fec97006a7ac9)
+- **Screenshot gallery.** Published nine village screenshots in the README, with side-by-side views of Pen and Arctic, sunlight and clipping, and object colors and isolation. Added a direct package download and installation steps. [06b64e1](https://github.com/ferelvishal/Rhino3DQL/commit/06b64e125f19f2fc53b32b41b931ffce31f8f607)
+- **Gallery and viewer history.** Merged the gallery commit from main into the viewer branch. Both branches already contained the same gallery, so this merge joined their histories without changing the files. [09545b8](https://github.com/ferelvishal/Rhino3DQL/commit/09545b8fe34d93eca5b7655dc6695716e7f7b8a2)
+- **v0.2.6 Beta documentation.** Updated the English and Simplified Chinese guides, shortcuts and download links. Recorded the packaged Windows export tests, the Rhino 9-format sample and the remaining limits on geometry and installation coverage. [974b7b0](https://github.com/ferelvishal/Rhino3DQL/commit/974b7b0f827f3085573aee5a6ef4c4af4f4999f2)
+
+#### Earlier releases and project setup
+
+- **QuickLook host.** Imported the C# preview plugin, model-transfer code, project metadata, build scripts and initial documentation for the upstream viewer. [7221d2c](https://github.com/ferelvishal/Rhino3DQL/commit/7221d2c3fb2f045628f1086854c4a57e2e4dcc76)
+- **Initial Windows build workflow.** Added the one-time workflow to import the viewer source, obtain the pinned QuickLook reference, generate a sample model and build a preview package on Windows. [2f0b58a](https://github.com/ferelvishal/Rhino3DQL/commit/2f0b58a6c292c4f588c78b62b1bc7aec9d297d96)
+- **Offline viewer and test assets.** Checked in the viewer source and browser bundle, the rhino3dm WebAssembly reader, third-party licenses, host transfer tests and a generated .3dm sample. [abe25e4](https://github.com/ferelvishal/Rhino3DQL/commit/abe25e4cc127910ad6fb656bd6e846aa9c855f65)
+- **Routine Windows builds.** Replaced the one-time import workflow with a Windows job that tests host transfer, builds the plugin and uploads the .qlplugin artifact. [c33b508](https://github.com/ferelvishal/Rhino3DQL/commit/c33b50868008cd806a3e697f970c0fb701a297ad)
+- **v0.1.0 bilingual preview.** Gave Rhino3DQL its own plugin identity and translated the viewer controls, progress and host errors. The language picker follows Windows by default and remembers an English or Simplified Chinese override. [bda23b8](https://github.com/ferelvishal/Rhino3DQL/commit/bda23b866a43e255908bcff7c00706abe56cbe3e)
+- **v0.1.1 installer experiment.** Added a Windows setup program that detected existing viewers, prompted before replacement and backed up files for rollback. This was the installer used by the subsequently suspended beta. [51223f1](https://github.com/ferelvishal/Rhino3DQL/commit/51223f1381efdbb5f1806949ae44fe9cf82312f7)
+- **Native QuickLook installation.** Marked the v0.1.1 installer beta as suspended. Restored instructions for selecting a .qlplugin in File Explorer, pressing Space and restarting QuickLook after installation. [3d66271](https://github.com/ferelvishal/Rhino3DQL/commit/3d66271b2fd28634ccb32a807d90d90807472f26)
+
 ## Rhino3DQL v0.1
 
 > **Release status:** v0.1.1 Beta has been withdrawn. The installation and validation notes below apply to the [v0.1.0 QuickLook package](https://github.com/ferelvishal/Rhino3DQL/releases/tag/v0.1.0).
