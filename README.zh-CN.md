@@ -1,12 +1,14 @@
-# Rhino3DQL v0.1.1（测试版）
+# Rhino3DQL v0.1（测试版）
 
-基于 [Lech-S 原版 v1.0.2](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer)。默认跟随 Windows 界面语言，也可在工具栏选择 English 或简体中文。切换语言会重新载入模型并重置视图，语言选择会保留。安装程序会检测所选目录中的原版与 Rhino3DQL，并在替换前请求确认。
+> **v0.1.1 测试版已暂停发布。** 当前可用的 QuickLook 插件包为 [v0.1.0（.qlplugin）](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.1.0/QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin)。此版本会与原中文版插件并存。
+
+基于 [Lech-S 原版 v1.0.2](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer)。默认跟随 Windows 界面语言，也可在工具栏选择 English 或简体中文。切换语言会重新载入模型并重置视图，语言选择会保留。若 QuickLook 仍打开原版，请停用原版后再试。
 
 在 Windows 资源管理器中选中 `.3dm` 文件，按空格打开三维预览。参考 StepViewer 的 QuickLook + WebView2 集成思路，采用独立实现的 C# 宿主和界面，使用 McNeel 官方 rhino3dm 与 Three.js Rhino3dmLoader 读取模型。
 
 ## 包内文件
 
-- `Rhino3DQL-Setup-v0.1.1.exe`：已经编译、可直接安装的插件。
+- `QuickLook.Plugin.Rhino3DQL_v0.1.0.qlplugin`：已经编译、可直接安装的插件。
 - 仓库根目录：完整的插件和查看器源代码、离线资源、构建说明、第三方许可。
 - `Samples/Rhino-Preview-Demo.3dm`：带中文对象名称、嵌套图层、隐藏图层、曲线的 Rhino 8 格式测试模型。
 - `VALIDATION.md`：已完成的验证和未验证的部分。
@@ -27,7 +29,7 @@
 - 细化模型传输与解码资源的错误提示，并在界面副标题显示 v1.0.1。
 - 版本化页面及脚本地址，避免升级后继续使用旧版页面资源。
 
-升级时运行下方安装程序，核对已安装版本后确认替换。
+升级方法：解压本包，保持 QuickLook 运行，在资源管理器中选中新的 `.qlplugin` 按空格，点击安装/更新，然后**完全退出并重新启动 QuickLook**。预览窗口左上角副标题应含 **v0.1**。
 
 微软对虚拟主机映射与资源请求事件的说明：
 https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/webresourcerequested
@@ -36,12 +38,12 @@ https://learn.microsoft.com/en-us/microsoft-edge/webview2/how-to/webresourcerequ
 
 运行环境：Windows 10/11、QuickLook、.NET Framework 4.8 或更高版本、Microsoft Edge WebView2 Evergreen Runtime、支持 WebGL 2 的显卡/驱动。不要求安装 Rhino，也不要求安装 Node.js、.NET SDK 或其他开发工具。
 
-1. 从 GitHub 发布页下载并运行 **Rhino3DQL-Setup-v0.1.1.exe**。
-2. 选择 QuickLook 的用户插件目录。便携版可手动选择 UserData 下的 QuickLook.Plugin 文件夹。
-3. 核对旧版插件及版本号，然后确认替换。若 QuickLook 正在运行，请从托盘退出后点“重试”。
-4. 重新启动 QuickLook，选中 .3dm 文件后按空格查看。
-
-旧版插件会备份到插件目录旁的 Rhino3DQL setup backups 文件夹。安装意外中断时，再次启动安装程序并选择同一目录即可恢复。
+1. 将本压缩包完整解压。
+2. 启动 QuickLook，确认系统托盘有它的图标。
+3. 在**资源管理器**中选中 `.qlplugin` 文件，按空格。
+4. 在弹出的插件安装窗口中点 `Install / 安装`。
+5. 退出并重新启动 QuickLook。
+6. 先选中 `Samples/Rhino-Preview-Demo.3dm` 按空格，再试自己的模型。
 
 如果提示缺少 WebView2 Runtime，请使用微软官方下载页面安装 **Evergreen Runtime**：
 https://developer.microsoft.com/microsoft-edge/webview2/
