@@ -2,11 +2,11 @@
 
 Select a Rhino `.3dm` file in Windows File Explorer and press **Space**. Rhino3DQL opens an interactive, read-only QuickLook preview that runs offline without a Rhino installation.
 
-[Interactive tour](https://alazycomputer.github.io/Rhino3DQL/) · [Download v0.2.6 Final (.qlplugin)](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [Installation](#install) · [Version history](CHANGELOG.md#version-index) · [简体中文](README.zh-CN.md)
+[Try the live 3D village](https://alazycomputer.github.io/Rhino3DQL/#demo) · [Download v0.2.6 Final (.qlplugin)](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [Installation](#install) · [Version history](CHANGELOG.md#version-index) · [简体中文](README.zh-CN.md)
 
 ## Inside the preview
 
-Japanese Village in **v0.2.6 Final**.
+Orbit the Japanese village in your browser, switch between nine display modes, and adjust the line weight in Pen. The web demo loads a compressed preview of the visible meshes.
 
 [![Aerial view of the village, mountain river and Layers panel](docs/screenshots/rendered-overview.png)](docs/screenshots/rendered-overview.png)
 
@@ -39,7 +39,7 @@ Orbit the village, toggle its layers, or recall a camera from **Named views**. S
 2. Choose **Install**, then restart QuickLook.
 3. Select a `.3dm` file and press **Space** to preview it. [Try the demo model](Samples/Rhino-Preview-Demo.3dm).
 
-Requires Windows 10 or 11, .NET Framework 4.8+, WebView2 Evergreen Runtime and WebGL 2. If the original viewer also handles `.3dm` files, disable it in QuickLook to use Rhino3DQL. [Release notes](docs/RELEASE-NOTES.md)
+Requires Windows 10 or 11, .NET Framework 4.8+, WebView2 Evergreen Runtime and WebGL 2. If another viewer also handles `.3dm` files, disable it in QuickLook to use Rhino3DQL. [Release notes](docs/RELEASE-NOTES.md)
 
 <details>
 <summary>Shortcuts, file support and build instructions</summary>
@@ -85,6 +85,8 @@ To regenerate the viewer bundle and bundled rhino3dm assets, install Node.js 20+
 powershell -NoProfile -File .\build-plugin.ps1 -RebuildWeb
 ```
 
+To rebuild the GitHub Pages demo after installing the locked dependencies, run `npm run build:demo`. The demo shares the plugin’s display materials and Pen renderer.
+
 The package is written to `dist/`. The build-time `lib/QuickLook.Common.dll` is not shipped into the user's QuickLook installation.
 
 On pushes to main, pull requests and manual runs, GitHub Actions runs the host transfer tests on Windows, builds the plugin and uploads the package. The packaged WebView2 interaction and image export checks run separately. [Windows workflow](.github/workflows/build.yml)
@@ -99,7 +101,7 @@ For bugs, include reproduction steps and error text. If needed, provide a minima
 
 ## License and acknowledgments
 
-Community fork of [Lech-S’s Rhino viewer](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer), with English and Simplified Chinese interfaces.
+Rhino3DQL is a community-maintained QuickLook plugin with English and Simplified Chinese interfaces.
 
 Plugin code is licensed under GPL-3.0-or-later. [License](LICENSE). Third-party components retain their own licenses in [LICENSES](LICENSES).
 

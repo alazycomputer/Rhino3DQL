@@ -2,7 +2,10 @@
   "private": true,
   "name": "quicklook-rhino3dm-viewer",
   "version": "0.2.6",
-  "scripts": { "build:web": "node build-web.cjs" },
+  "scripts": {
+    "build:web": "node build-web.cjs",
+    "build:demo": "esbuild docs/village.js --bundle --format=esm --target=es2020 --minify --outfile=docs/village.bundle.js"
+  },
   "dependencies": { "three": "0.186.1", "rhino3dm": "8.35.0" },
   "devDependencies": { "esbuild": "0.25.11" }
 }

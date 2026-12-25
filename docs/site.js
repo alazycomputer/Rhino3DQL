@@ -33,6 +33,28 @@ window.addEventListener('scroll', highlightSection, { passive: true });
 window.addEventListener('resize', highlightSection);
 highlightSection();
 
+const launch = document.querySelector('#launch-demo');
+const statusText = document.querySelector('#demo-status');
+async function loadVillage() {
+  if (launch.disabled) return;
+  launch.disabled = true;
+  launch.querySelector('span').textContent = 'Loading village…';
+  try {
+    const { startDemo } = await import('./village.bundle.js');
+    await startDemo();
+  } catch (error) {
+    console.error(error);
+    launch.disabled = false;
+    launch.querySelector('span').textContent = 'Try again';
+    statusText.textContent = error.name === 'WebGLUnavailable'
+      ? '3D requires WebGL 2. You can still explore the screenshots below.'
+      : 'The village could not load. Check your connection and try again.';
+  }
+}
+launch.addEventListener('click', loadVillage);
+document.querySelectorAll('a[href="#demo"]').forEach(link => link.addEventListener('click', loadVillage));
+if (location.hash === '#demo') loadVillage();
+
 menu.addEventListener('click', () => {
   menu.setAttribute('aria-expanded', menu.getAttribute('aria-expanded') !== 'true');
 });

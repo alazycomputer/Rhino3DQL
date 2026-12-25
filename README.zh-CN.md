@@ -1,8 +1,10 @@
 # Rhino3DQL v0.2.6 正式版
 
-> [下载 v0.2.6 正式版（.qlplugin）](https://github.com/ferelvishal/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [版本说明](docs/RELEASE-NOTES.md)
+> [下载 v0.2.6 正式版（.qlplugin）](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [版本说明](docs/RELEASE-NOTES.md)
 
-基于 [Lech-S 原版 v1.0.2](https://github.com/Lech-S/QuickLook.Plugin.Rhino3dmViewer)。默认跟随 Windows 界面语言，也可在工具栏选择 English 或简体中文。切换语言会重新载入模型并重置视图，语言选择会保留。若 QuickLook 仍打开原版，请停用原版后再试。
+Rhino3DQL 是由社区维护的 QuickLook 插件。默认跟随 Windows 界面语言，也可在工具栏选择 English 或简体中文。切换语言会重新载入模型并重置视图，语言选择会保留。如果其他插件也处理 .3dm 文件，请先停用冲突的插件。
+
+[在线体验日本村庄模型](https://alazycomputer.github.io/Rhino3DQL/#demo) · 支持旋转、缩放和九种显示模式。
 
 在 Windows 资源管理器中选中 `.3dm` 文件，按空格打开三维预览。参考 StepViewer 的 QuickLook + WebView2 集成思路，采用独立实现的 C# 宿主和界面，使用 McNeel 官方 rhino3dm 与 Three.js Rhino3dmLoader 读取模型。
 
@@ -19,7 +21,7 @@
 - `Samples/Rhino-Preview-Demo.3dm`：带中文对象名称、嵌套图层、隐藏图层、曲线的 Rhino 8 格式测试模型。
 - `VALIDATION.md`：已完成的验证和未验证的部分。
 
-## 上游 v1.0.2 新增彩色模式
+## 对象色模式
 
 - 工具栏新增“彩色”，自动按对象分配不同的颜色；快捷键 `C` 在彩色/原始间切换。
 - 网格、可读取的曲面/实体、曲线、点云都参与分色。对象列表的色块与彩色模式保持一致。
@@ -27,7 +29,7 @@
 - 彩色模式使用预览材质，不写回 3DM；切回“原始”恢复原材质/显示色。
 - 彩色模式可以与剖切、选择和显隐配合使用。大量对象的颜色可能较为接近，可配合对象名称、选择框及独显辨认。
 
-## 上游 v1.0.1 修复内容
+## 模型传输
 
 - 修复 `Failed to fetch`：上一版将模型响应放在静态资源映射的同一虚拟主机下，但 WebView2 不会为已映射的虚拟主机触发 `WebResourceRequested`，导致模型响应没有送达。
 - 模型改为由 QuickLook 宿主通过 WebMessage 分块传输；每块 384 KB，并由查看器确认后再传下一块。模型不再通过虚拟网址读取，也不暴露任意本地路径。
@@ -155,4 +157,4 @@ powershell -NoProfile -File .\build-plugin.ps1 -RebuildWeb
 本插件原创代码采用 GPL-3.0-or-later。第三方组件保持各自许可，详见 `LICENSES/`。这是独立社区插件，不是 McNeel、QuickLook 或微软官方产品。
 
 
-GitHub 发布页：https://github.com/ferelvishal/Rhino3DQL/releases
+GitHub 发布页：https://github.com/alazycomputer/Rhino3DQL/releases

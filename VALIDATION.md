@@ -16,9 +16,9 @@
 - Exercised files without stored views and a named asymmetric perspective camera. Those cases opened at Zoom Extents and the saved perspective projection respectively.
 
 
-## Historical upstream validation (v1.0.2)
+## Historical viewer validation (v1.0.2)
 
-The following Chinese-language record describes the upstream test environment and its coverage at the time.
+The following Chinese-language record describes the original test environment and its coverage at the time.
 
 ### 已完成
 
@@ -43,7 +43,7 @@ The following Chinese-language record describes the upstream test environment an
 - 验证彩色模式的 `C` 快捷键、对象列表色块、与剖切的配合。
 - 在 McNeel 的混合类型样例中验证网格/曲线/点云分色及原始材质恢复。
 
-### 上游 v1.0.2 当时尚未验证
+### v1.0.2 当时尚未验证
 
 - 当前执行环境不是 Windows：未在真实 QuickLook 进程中进行插件安装、WPF/WebView2 嵌入、空格/Esc 关闭及 F11 全屏的端到端实机测试。
 - .NET SDK 的完整 MSBuild 命令在当前执行环境因进程信息接口不可用而未运行；交付 DLL 使用上述 Roslyn 直接编译路径构建。Windows 构建脚本和项目文件已提供，仍需在 Windows 上复核。

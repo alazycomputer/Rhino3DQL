@@ -23,6 +23,7 @@
       </button>
       <nav id="navigation" aria-label="Main">
         <a href="#overview" aria-current="location">Overview</a>
+        <a href="#demo">Live 3D</a>
         <a href="#features">Features</a>
         <a href="#install">Installation</a>
         <a href="#faq">FAQ</a>
@@ -46,7 +47,7 @@
           <a class="cta" href="https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v0.2.6
           </a>
-          <a class="guide" href="#install">How to install <span aria-hidden="true">↓</span></a>
+          <a class="guide" href="#demo">Try it in 3D <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       <div class="comparison">
@@ -59,6 +60,52 @@
           <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg>
         </span></div>
       </div>
+    </section>
+    <section class="wrap village" id="demo" aria-labelledby="demo-title">
+      <h2 id="demo-title">Explore the village in 3D</h2>
+      <div class="demo-frame" id="village-frame">
+        <div class="stage" id="village-stage">
+          <div class="poster">
+            <button id="launch-demo" class="cta">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5M12 12v10"/></svg>
+              <span>Load 3D model</span>
+            </button>
+            <p id="demo-status" role="status">Japanese Village · 4.3 MB</p>
+          </div>
+        </div>
+        <div class="demo-tools" hidden>
+          <select id="demo-mode" aria-label="Display mode">
+            <option value="original">Rendered</option>
+            <option value="flat">Material colors</option>
+            <option value="shaded">Shaded</option>
+            <option value="wire">Wireframe</option>
+            <option value="ghosted">Ghosted</option>
+            <option value="pen">Pen</option>
+            <option value="arctic">Arctic</option>
+            <option value="clay">Clay</option>
+            <option value="color">Object colors</option>
+          </select>
+          <label id="demo-weight" hidden>Line weight
+            <input type="range" min="0.5" max="2.5" step="0.05" value="1">
+            <output>1.00 px</output>
+          </label>
+          <div class="cameras">
+            <button id="home-view">Village</button>
+            <button id="aerial-view">Aerial</button>
+          </div>
+        </div>
+        <div class="zoom-tools" hidden>
+          <button id="zoom-in" title="Zoom in" aria-label="Zoom in">+</button>
+          <button id="zoom-out" title="Zoom out" aria-label="Zoom out">−</button>
+          <button id="reset-view" title="Reset view" aria-label="Reset view">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
+          </button>
+          <button id="expand-view" title="Full screen" aria-label="Full screen" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="demo-help" id="demo-help">Drag to orbit. Right-drag or use two fingers to pan. Click the model and scroll, or pinch to zoom.</p>
     </section>
     <section class="wrap tour" id="features" aria-labelledby="features-title">
       <h2 id="features-title">Explore the viewer</h2>
