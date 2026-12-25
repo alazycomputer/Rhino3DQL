@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Rhino3DQL — Preview Rhino files in Windows File Explorer</title>
+  <meta name="description" content="Press Space to preview Rhino .3dm models offline with QuickLook for Windows. Inspect layers, compare display modes and save views as PNG, JPEG or TIFF.">
+  <meta property="og:title" content="Rhino3DQL for Windows">
+  <meta property="og:description" content="Explore Rhino models directly from File Explorer with QuickLook.">
+  <meta property="og:image" content="https://alazycomputer.github.io/Rhino3DQL/media/hero-rendered.png">
+  <link rel="icon" href="media/rhino3dql-mark.png">
+  <link rel="preload" as="font" href="media/dm-sans-latin-wght-normal.woff2" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#overview">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#overview"><img alt="" width="53" height="42" src="media/rhino3dql-mark.png">Rhino3DQL</a>
+      <button class="menu" aria-label="Toggle navigation" aria-expanded="false" aria-controls="navigation">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20M2 12h20M2 19h20"/></svg>
+      </button>
+      <nav id="navigation" aria-label="Main">
+        <a href="#overview" aria-current="location">Overview</a>
+        <a href="#features">Features</a>
+        <a href="#install">Installation</a>
+        <a href="#faq">FAQ</a>
+        <a class="github" href="https://github.com/alazycomputer/Rhino3DQL">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="solid"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.1.79-.25.79-.56v-2.15c-3.22.7-3.9-1.36-3.9-1.36-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.04 1.77 2.72 1.26 3.39.96.1-.75.41-1.26.74-1.55-2.57-.29-5.27-1.28-5.27-5.72 0-1.27.45-2.3 1.19-3.12-.12-.29-.52-1.47.11-3.07 0 0 .97-.31 3.19 1.19a11 11 0 0 1 5.81 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.07.74.82 1.18 1.85 1.18 3.12 0 4.45-2.7 5.42-5.28 5.71.42.36.79 1.07.79 2.16v3.16c0 .31.21.67.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+  <main>
+    <section class="hero" id="overview" aria-labelledby="headline">
+      <div class="wrap intro">
+        <div class="platform">
+          <svg class="solid" viewBox="0 0 20 20" aria-hidden="true"><path d="M0 0h9.3v9.3H0zm10.7 0H20v9.3h-9.3zM0 10.7h9.3V20H0zm10.7 0H20V20h-9.3z"/></svg>
+          QuickLook for Windows
+        </div>
+        <h1 id="headline">Rhino models.<br>One keystroke.</h1>
+        <p>Select a <strong>.3dm</strong> file in File Explorer and press <kbd>Space</kbd> to explore it in 3D. Rhino3DQL runs offline without opening Rhino.</p>
+        <div class="actions">
+          <a class="cta" href="https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v0.2.6
+          </a>
+          <a class="guide" href="#install">How to install <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <div class="comparison">
+        <img src="media/hero-rendered.png" alt="Japanese village with timber houses, trees and a red gate in Rendered mode" width="1678" height="1252" fetchpriority="high">
+        <img class="drawing" src="media/hero-pen.png" alt="The same village as a Pen line drawing" width="1678" height="1252" fetchpriority="high">
+        <span class="mode pen">Pen</span>
+        <span class="mode render">Rendered</span>
+        <input id="split" aria-label="Compare Pen and Rendered views" type="range" min="0" max="100" value="46" aria-valuetext="46% Pen, 54% Rendered">
+        <div class="divider" aria-hidden="true"><span>
+          <svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg>
+        </span></div>
+      </div>
+    </section>
+    <section class="wrap tour" id="features" aria-labelledby="features-title">
+      <h2 id="features-title">Explore the viewer</h2>
+      <div class="showcase">
+        <button class="screen" aria-label="Enlarge the current preview" aria-haspopup="dialog">
+          <img id="preview" src="screenshots/rendered-overview.png" width="1122" height="794" alt="Aerial view of Japanese Village with the Layers panel open">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></span>
+        </button>
+        <div class="topics">
+          <details open name="tour" data-shot="rendered-overview" data-alt="Aerial view of Japanese Village with the Layers panel open">
+            <summary>Layers and named views</summary>
+            <p>Search layers, hide buildings or jump to a camera saved in the model. Orbit with the left mouse button, pan with the right and scroll to zoom.</p>
+          </details>
+          <details name="tour" data-shot="pen" data-alt="Pen mode with the line weight set to 0.75 pixels">
+            <summary>Nine display modes</summary>
+            <p>Adjust the line weight in Pen, study form in Arctic, or use Object colors to distinguish adjacent parts.</p>
+            <div class="choices" aria-label="Display mode examples" role="group">
+              <button aria-pressed="true" data-shot="pen" data-alt="Pen linework with the line weight slider">Pen</button>
+              <button aria-pressed="false" data-shot="arctic" data-alt="White Arctic surfaces with soft shadows">Arctic</button>
+              <button aria-pressed="false" data-shot="object-colors" data-alt="Village parts shown in distinct colors">Object colors</button>
+            </div>
+          </details>
+          <details name="tour" data-shot="sun" data-alt="Sun azimuth and altitude controls beside the rendered village">
+            <summary>Sun and shadows</summary>
+            <p>Change the sun’s azimuth and altitude to see how the light falls across a façade. Reset the direction to return to the default lighting.</p>
+          </details>
+          <details name="tour" data-shot="clipping" data-alt="A Y-axis section revealing the two floors of a house">
+            <summary>Clipping and isolation</summary>
+            <p>Slide a section plane along X, Y or Z to look inside. Select an object and press <kbd>I</kbd> to inspect it on its own.</p>
+            <div class="choices" aria-label="Inspection examples" role="group">
+              <button aria-pressed="true" data-shot="clipping" data-alt="Section through the village house">Clip</button>
+              <button aria-pressed="false" data-shot="isolation" data-alt="An isolated gate with its bounding box">Isolate</button>
+            </div>
+          </details>
+          <details name="tour" data-export="media/hero-rendered.png" data-alt="The exported village viewport with the controls hidden">
+            <summary>Immersive view and export</summary>
+            <p>Fill the screen with the model. Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> to save a PNG, JPEG or TIFF beside the original file at up to 3× the viewport resolution.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+    <section id="install" aria-labelledby="install-title">
+      <div class="wrap setup">
+        <div>
+          <h2 id="install-title">Install Rhino3DQL</h2>
+          <p>For Windows 10 and 11 with <a href="https://github.com/QL-Win/QuickLook/releases/latest">QuickLook</a>.</p>
+          <a class="cta" href="https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download .qlplugin
+          </a>
+        </div>
+        <ol>
+          <li>Start QuickLook. In File Explorer, select the downloaded <strong>.qlplugin</strong> file and press <kbd>Space</kbd>.</li>
+          <li>Choose <strong>Install</strong>, then quit and restart QuickLook.</li>
+          <li>Select a <strong>.3dm</strong> file and press <kbd>Space</kbd> to preview it. <a href="https://github.com/alazycomputer/Rhino3DQL/raw/refs/heads/main/Samples/Rhino-Preview-Demo.3dm">Try the sample model</a>.</li>
+        </ol>
+      </div>
+    </section>
+    <section id="faq" class="wrap faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Frequently asked questions</h2>
+      <div>
+        <details><summary>Do I need Rhino installed?</summary>
+          <p>QuickLook and the plugin can open previews on their own. You’ll need .NET Framework 4.8 or later, WebView2 Evergreen Runtime and a graphics driver with WebGL 2 support.</p>
+        </details>
+        <details><summary>Does the preview change my model?</summary>
+          <p>Rhino3DQL reads the model locally. Changing visibility or lighting only affects the preview. Save image creates a separate file with the model name and a timestamp.</p>
+        </details>
+        <details><summary>Why are some surfaces missing?</summary>
+          <p>Rhino3DQL uses the display meshes saved with Brep faces and extrusions. Open the model in Rhino, switch to Shaded or Rendered, wait for the surfaces to appear, then save with render meshes included. Avoid SaveSmall.</p>
+        </details>
+        <details><summary>Which files can I preview?</summary>
+          <p>The input limit is 512 MiB. Testing includes Rhino 5–8 samples and a Rhino 9 village model. External textures, linked files and complex blocks have limitations. <a href="https://github.com/alazycomputer/Rhino3DQL#display-mesh-limitation">See file support and shortcuts</a>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p>Rhino3DQL · An independent, open-source QuickLook plugin</p>
+      <a href="https://github.com/alazycomputer/Rhino3DQL/releases">Releases</a>
+      <a href="https://github.com/alazycomputer/Rhino3DQL/issues">Report an issue</a>
+      <a href="https://github.com/alazycomputer/Rhino3DQL/blob/main/LICENSE">GPL-3.0</a>
+    </div>
+  </footer>
+  <dialog aria-label="Full-size preview">
+    <button aria-label="Close full-size preview">×</button>
+    <img alt="">
+  </dialog>
+</body>
+</html>
