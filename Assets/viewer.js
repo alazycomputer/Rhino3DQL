@@ -10,12 +10,27 @@ import { wireSnippetExport } from './snippet-export.js';
 import { prepareRhinoColors, displayMaterial } from './display-materials.js';
 import { readHostModel, acceptHostTransfer } from './host-transfer.js';
 
+import { createWorkspace, drawSun } from './workspace.js';
+import { createFourView } from './four-view.js';
+import { ConceptPass } from './concept-pass.js';
+import { icon } from './tool-icons.js';
+
 const $ = id => document.getElementById(id);
 const post = data => window.chrome?.webview?.postMessage(data);
-const state = { records: [], layers: [], selected: null, mode: 'original', tab: 'layers', isolated: false,
+const state = { four:false, tool:'pointer', classic:false, records: [], layers: [], selected: null, mode: 'original', tab: 'layers', isolated: false,
   section: false, sectionAxis: 'X', scale: 1, unit: '', loading: false, loaded: false, warnings: [],
   filename: '', bytes: 0, disposed: false, grid: true, penWeight: 1, savedViewIndex: -1, ortho: false, view: 'iso' };
-let savedViews = [], penPass;
+let savedViews = [], penPass, conceptPass, four, workspace;
+const zUp = new THREE.Vector3(0,0,1);
+function sceneChanged() { four?.dirty(); invalidate(); }
+function layout(enabled) {
+  if (enabled && !state.loaded) return;
+  state.four = enabled;
+  $('panes').classList.toggle('four',enabled);
+  four.setEnabled(enabled);
+  if (enabled && !['iso','saved'].includes(state.view)) chooseView('iso');
+  workspace?.sync(); resize();
+}
 let sunLight;
 const defaultSun = new THREE.Vector3(-8,-10,16);
 let renderer, scene, camera, controls, model, normalizer, loader, ground, grid, selectionBox;
@@ -41,6 +56,8 @@ function errorMessage(message) {
 }
 function setImmersive(active) {
   document.body.classList.toggle('immersive', active);
+  four?.dirty();
+  if (controls) updateMouse();
   if (grid) grid.visible = !active && state.grid;
   if (selectionBox) selectionBox.visible = !active && visibleInHierarchy(state.selected.object);
   (active ? $('exitImmersive') : $('enterImmersive')).focus();
@@ -80,11 +97,14 @@ function warn(messages, diagnostics = []) {
   $('warnings').hidden = state.warnings.length === 0 && groups.size === 0;
   $('warningText').textContent = state.warnings.join('  ·  ');
 }
-function renderScene() {
+function renderScene(viewCamera = camera) {
   if (state.mode === 'pen') {
     penPass ??= new PenPass();
-    penPass.render(renderer, scene, camera, state.penWeight);
-  } else renderer.render(scene, camera);
+    penPass.render(renderer, scene, viewCamera, state.penWeight);
+  } else if (state.mode === 'concept') {
+    conceptPass ??= new ConceptPass();
+    conceptPass.render(renderer, scene, viewCamera);
+  } else renderer.render(scene, viewCamera);
 }
 function invalidate() {
   if (pendingFrame || state.disposed || !renderer) return;
@@ -93,6 +113,7 @@ function invalidate() {
     pendingFrame = false;
     if (state.disposed) return;
     controls.update();
+    if (state.four && state.loaded && !document.body.classList.contains('immersive')) four.render();
     renderScene();
     drawAxes();
   });
@@ -110,7 +131,7 @@ function initRenderer() {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.localClippingEnabled = true;
   viewport.insertBefore(renderer.domElement, viewport.firstChild);
   renderer.domElement.tabIndex = -1;
@@ -137,16 +158,44 @@ function initRenderer() {
   grid.rotation.x = Math.PI / 2;
   grid.material.transparent = true; grid.material.opacity = .19; grid.material.depthWrite = false;
   scene.add(grid);
+  four = createFourView({container:$('panes'), renderer, drawCamera:renderScene, invalidate, bounds,
+    maximize(view, source, target) {
+      layout(false);
+      resetCamera(true,source.up);
+      camera.copy(source);
+      controls.target.copy(target);
+      state.view=view;
+      controls.update();
+      syncViewControls();
+      resize();
+    } });
   resizeObserver = new ResizeObserver(resize); resizeObserver.observe(viewport);
   renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); showError(t('contextLost')); });
   let down = null;
   renderer.domElement.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, button: e.button }; });
   renderer.domElement.addEventListener('pointerup', e => {
     if (document.body.classList.contains('immersive') || !down || down.button !== 0 || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+    if (state.tool !== 'pointer') return;
     const hit = pick(e); selectRecord(hit ? state.records.find(r => r.object === hit.object) : null);
   });
+  renderer.domElement.addEventListener('pointermove', trackWorld);
+  renderer.domElement.addEventListener('pointerleave', () => $('coords').textContent = '');
   renderer.domElement.addEventListener('dblclick', e => { const hit = pick(e); if (hit) fitBox(new THREE.Box3().setFromObject(hit.object)); });
   resize();
+}
+// Intersect the cursor ray with the world construction plane of this view.
+const workPlane = new THREE.Plane(), world = new THREE.Vector3();
+function trackWorld(event) {
+  if (!state.loaded || document.body.classList.contains('immersive')) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.set(2*(event.clientX-r.left)/r.width-1,1-2*(event.clientY-r.top)/r.height);
+  raycaster.setFromCamera(pointer,camera);
+  const axis = ['front','back'].includes(state.view) ? 'y' : ['right','left'].includes(state.view)? 'x':'z';
+  workPlane.normal.set(0,0,0)[axis] = 1;
+  workPlane.constant = -normalizer.position[axis];
+  const hit = raycaster.ray.intersectPlane(workPlane,world);
+  if (hit) world.sub(normalizer.position).divideScalar(state.scale);
+  $('coords').textContent = hit ? ['x','y','z'].map(k=>k+' '+format(Math.abs(world[k])<1e-7?0:world[k])).join('    ') : '';
 }
 function resize() {
   if (!renderer) return;
@@ -175,10 +224,10 @@ function fitBox(box, view) {
   camera.clearViewOffset();
   const center = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
   const radius = Math.max(size.length() / 2, .01);
-  const vectors = { iso: [1, -1.3, .9], front: [0, -1, .0001], right: [1, 0, .0001], top: [0, -.0001, 1] };
+  const vectors = { iso: [1, -1.3, .9], front: [0, -1, .0001], right: [1, 0, .0001], top: [0, -.0001, 1], left:[-1,0,0], back:[0,1,0], bottom:[0,.0001,-1] };
   const direction = view ? new THREE.Vector3(...vectors[view]).normalize()
     : camera.position.clone().sub(controls.target).normalize();
-  const aspect = viewport.clientWidth / Math.max(1, viewport.clientHeight);
+  const aspect = Math.max(1,viewport.clientWidth) / Math.max(1, viewport.clientHeight);
   const right = new THREE.Vector3().crossVectors(camera.up, direction).normalize();
   const up = new THREE.Vector3().crossVectors(direction, right);
   const corner = new THREE.Vector3();
@@ -210,14 +259,20 @@ function pick(event) {
   const rect = renderer.domElement.getBoundingClientRect();
   pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
-  return raycaster.intersectObjects(state.records.filter(r => visibleInHierarchy(r.object)).map(r => r.object), false)
+  return raycaster.intersectObjects(state.records.filter(r => !isLocked(r) && visibleInHierarchy(r.object)).map(r => r.object), false)
     .find(h => !state.section || clipPlane.distanceToPoint(h.point) >= 0) || null;
+}
+function isLocked(record) {
+  if (record.locked) return true;
+  for (let l=state.layers[record.layerIndex], depth=0; l && depth++<=state.layers.length; l=parents.get(l.parentLayerId))
+    if (l.locked) return true;
+  return false;
 }
 function layerVisible(index) {
   let l = state.layers[index], seen = new Set();
   while (l && !seen.has(l.id)) {
     if (!l.on) return false;
-    seen.add(l.id); l = state.layers.find(x => x.id === l.parentLayerId);
+    seen.add(l.id); l = parents.get(l.parentLayerId);
   }
   return true;
 }
@@ -233,9 +288,9 @@ function updateVisibility() {
     if (!visibility.has(r.layerIndex)) visibility.set(r.layerIndex, layerVisible(r.layerIndex));
     r.object.visible = r.on && visibility.get(r.layerIndex) && (!state.isolated || r === state.selected);
   }
-  refreshVisibleBounds();
+  refreshVisibleBounds();workspace?.sync();
   if (selectionBox && state.selected) selectionBox.visible = !document.body.classList.contains('immersive') && visibleInHierarchy(state.selected.object);
-  renderTree(); invalidate();
+  renderTree(); sceneChanged();
 }
 function resetVisibility() {
   state.layers.forEach(l => l.on = l.initial);
@@ -244,7 +299,7 @@ function resetVisibility() {
 }
 function showAll() {
   state.layers.forEach(l => l.on = true); state.records.forEach(r => r.on = true);
-  state.isolated = false; $('isolate').classList.remove('active'); updateVisibility(); fitAll();
+  state.isolated = false; $('isolate').classList.remove('active'); updateVisibility(); fitAll(); four.fit();
 }
 function selectRecord(record) {
   state.selected = record;
@@ -252,11 +307,13 @@ function selectRecord(record) {
   $('selection').hidden = !record; $('isolate').disabled = !record;
   if (record) {
     const box = new THREE.Box3().setFromObject(record.object);
-    selectionBox = new THREE.Box3Helper(box, 0x77c7b4); scene.add(selectionBox);
+    selectionBox = new THREE.Box3Helper(box, 0xffff00); scene.add(selectionBox);
     selectionBox.visible = visibleInHierarchy(record.object);
     const size = box.getSize(new THREE.Vector3()).divideScalar(state.scale);
     $('selection').textContent = t('selection', record.name, record.type, dimensions(size));
   }
+  workspace?.sync();
+  refreshProperties(); four?.dirty();
   if (state.isolated) {
     if (!record) { state.isolated = false; $('isolate').classList.remove('active'); }
     updateVisibility();
@@ -283,30 +340,34 @@ function assignObjectColors(records) {
   });
 }
 function applyMode(mode) {
+  if (mode !== 'concept') { conceptPass?.dispose(); conceptPass=null; }
+  if (mode !== 'pen') { penPass?.dispose(); penPass=null; }
   state.mode = mode;
+  $('panes').dataset.mode=mode;
   $('displayMode').value = mode;
   viewport.dataset.mode = mode;
   $('penOptions').hidden = mode !== 'pen';
   $('unlitSun').hidden = !['pen','flat','wire'].includes(mode);
-  const rendered = mode === 'original';
+  const rendered = mode === 'original' || mode === 'concept';
+  const materialKey = rendered ? 'original' : mode;
   renderer.toneMapping = rendered ? THREE.LinearToneMapping : THREE.NeutralToneMapping;
   renderer.toneMappingExposure = rendered ? 1.45 : 1;
   scene.environmentIntensity = rendered ? .48 : .28;
   ground.visible = !['flat','ghosted','pen'].includes(mode);
   for (const r of state.records) {
-    if (!r.modes[mode]) {
+    if (!r.modes[materialKey]) {
       const mats = materialList(r.originalMaterial).map(source => {
-        const material = displayMaterial(r, source, mode);
+        const material = displayMaterial(r, source, materialKey);
         if (material !== source) temporaryMaterials.add(material);
         return material;
       });
-      r.modes[mode] = Array.isArray(r.originalMaterial) ? mats : mats[0];
+      r.modes[materialKey] = Array.isArray(r.originalMaterial) ? mats : mats[0];
     }
-    r.object.material = r.modes[mode];
+    r.object.material = r.modes[materialKey];
     r.object.receiveShadow = r.object.isMesh && (mode === 'arctic' || (rendered && r.object.userData.attributes?.receivesShadows !== false));
     materialList(r.object.material).forEach(m => { m.clippingPlanes = state.section ? [clipPlane] : []; });
   }
-  renderTree(); invalidate();
+  workspace?.sync(); refreshProperties(); renderTree(); sceneChanged();
 }
 function updateSection() {
   const axis = $('sectionAxis').value;
@@ -321,7 +382,7 @@ function updateSection() {
     materialList(r.object.material).forEach(m => { if (m) { m.clippingPlanes = state.section ? [clipPlane] : []; m.needsUpdate = true; } });
   }
   $('sectionPanel').hidden = !state.section; $('sectionToggle').classList.toggle('active', state.section);
-  invalidate();
+  workspace?.sync(); sceneChanged();
 }
 function toggleSection() { state.section = !state.section; updateSection(); }
 function setProjection(ortho) {
@@ -341,6 +402,7 @@ function setProjection(ortho) {
 }
 function bindControls() {
   controls = new OrbitControls(camera, renderer.domElement);
+  controls.zoomToCursor = true;
   controls.enableDamping = true; controls.dampingFactor = .12;
   controls.minDistance = .02; controls.maxDistance = 10000;
   controls.addEventListener('change', invalidate);
@@ -397,7 +459,8 @@ function loadSavedViews(id) {
       const button = document.createElement('button');
       button.dataset.savedView = offset + i;
       button.title = button.textContent = view.name || t('savedViews');
-      button.onclick = () => restoreView(offset + i);
+      button.prepend(icon('views'));
+      button.onclick = () => {restoreView(offset + i); workspace.log(button.title);};
       picker.append(button);
     });
   }
@@ -414,6 +477,7 @@ function syncViewControls() {
   const title = saved ? savedViews[state.savedViewIndex].name || t('savedViews')
     : t(state.view === 'iso' ? (state.ortho ? 'parallel' : 'perspective') : state.view);
   $('viewTitle').textContent = title;
+  if (workspace) refreshProperties();
   for (const button of $('savedViews').querySelectorAll('button')) {
     button.setAttribute('aria-pressed', saved && Number(button.dataset.savedView) === state.savedViewIndex);
   }
@@ -424,12 +488,26 @@ function syncViewControls() {
   for (const b of document.querySelectorAll('[data-projection]'))
     b.setAttribute('aria-pressed', (b.dataset.projection === 'parallel') === state.ortho);
   document.querySelector('.view-tabs [data-view="iso"]').textContent = (state.view === 'iso' ? title : t('perspective'));
-  controls.enableRotate = saved || state.view === 'iso';
-  controls.mouseButtons.LEFT = controls.enableRotate ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+  updateMouse();
+  workspace?.sync();
   invalidate();
 }
+function updateMouse() {
+  const orbit = state.view==='saved'||state.view==='iso';
+  controls.enableRotate = orbit;
+  const immersive = document.body.classList.contains('immersive');
+  const main = immersive ? 'orbit' : state.tool;
+  controls.mouseButtons.LEFT = main==='pan' || !orbit ? THREE.MOUSE.PAN :
+    main==='orbit' || state.classic ? THREE.MOUSE.ROTATE : null;
+  controls.mouseButtons.RIGHT = orbit && !state.classic ? THREE.MOUSE.ROTATE : THREE.MOUSE.PAN;
+  controls.touches.ONE = orbit && main!=='pan' ? THREE.TOUCH.ROTATE : THREE.TOUCH.PAN;
+  renderer.domElement.style.cursor = main==='pan'?'grab':main==='orbit'?'move':'default';
+  $('mouseStyle').textContent = state.classic?t('classic'):'Rhino';
+}
 function chooseView(view) {
-  if (state.view === 'saved') {
+  if (state.four && view!=='iso') layout(false);
+  if (!['iso'].includes(view) && state.tool==='orbit') state.tool='pointer';
+  if (state.view === 'saved' || !camera.up.equals(zUp)) {
     resetCamera(view !== 'iso', new THREE.Vector3(0,0,1));
   }
   state.view = view; setProjection(view !== 'iso'); fitAll(view); syncViewControls();
@@ -469,7 +547,43 @@ function unitLabel(settings) {
   const s = String(u?.name || u || '');
   return Object.entries({ Millimeters: 'mm', Centimeters: 'cm', Kilometers: 'km', Meters: 'm', Inches: 'in', Feet: 'ft', Microns: 'μm' }).find(([key]) => s.includes(key))?.[1] || '';
 }
-const rowHeight = 25; // Matches .tree-row in viewer.css.
+const parents=new Map(), childLayers=new Set(), collapsed=new Set();
+let activeLayer=null;
+function refreshProperties() {
+  const panel=$('propertiesPanel'), r=state.selected;
+  panel.replaceChildren();
+  const add = (name,value)=>{
+    const row=document.createElement('div'),label=document.createElement('span'),text=document.createElement('span');
+    label.textContent=t(name); text.textContent=value;
+    row.append(label,text); panel.append(row);
+  };
+  const layer=r ? state.layers[r.layerIndex] : activeLayer;
+  const info=$('currentLayer');
+  info.textContent=layer?.name || '';
+  info.title=info.textContent;
+  if (layer?.color) info.style.setProperty('--swatch','rgb('+[layer.color.r,layer.color.g,layer.color.b].join(',')+')');
+  if (r) {
+    add('nameHeading',r.name);
+    add('typeHeading',r.type);
+    add('layer',layer?.name || '—');
+    if (r.color) add('colorHeading',[r.color.r,r.color.g,r.color.b].join(', '));
+    const box=new THREE.Box3().setFromObject(r.object);
+    add('objectBounds',dimensions(box.getSize(new THREE.Vector3()).divideScalar(state.scale)));
+  } else {
+    const hint=document.createElement('p');
+    hint.textContent=t('noSelection');panel.append(hint);
+  }
+  add('views',$('viewTitle').textContent);
+  add('projectionLabel',t(state.ortho?'parallel':'perspective'));
+  add('displayMode',$('displayMode').selectedOptions[0].textContent);
+}
+function hasAncestor(layer,match) {
+  let parent=parents.get(layer.parentLayerId);
+  for (let d=0;parent && d<state.layers.length;d++,parent=parents.get(parent.parentLayerId))
+    if (match(parent)) return true;
+  return false;
+}
+const rowHeight = 21; // Matches .tree-row in viewer.css.
 const treeScroll = $('tree').parentElement;
 let treeItems = [], windowStart = -1, windowEnd = -1;
 const layerCounts = new Map();
@@ -477,7 +591,19 @@ function renderTree() {
   $('countHeading').textContent = t(state.tab === 'layers' ? 'countHeading' : 'typeHeading');
   const query = $('search').value.trim().toLocaleLowerCase();
   const items = state.tab === 'layers' ? state.layers : state.records;
-  treeItems = query ? items.filter(item => item.name.toLocaleLowerCase().includes(query)) : items;
+  const layers=state.tab==='layers';
+  const onlyOn=$('onlyOn').getAttribute('aria-pressed')==='true';
+  $('nameHeading').textContent=t(layers?'layer':'object');
+  for (const key of ['expandTree','collapseTree']) {
+    $(key).hidden=!layers;
+    $(key).disabled=!state.layers.some(l=>childLayers.has(l.id)) || !!query;
+  }
+  $('treeSelected').textContent=t('layerSelected',Number(Boolean(layers?activeLayer:state.selected)));
+  treeItems=items.filter(item=>{
+    if (query && !item.name.toLocaleLowerCase().includes(query)) return false;
+    if (onlyOn && !(layers ? layerVisible(item.index) : visibleInHierarchy(item.object))) return false;
+    return !layers || !!query || !collapsed.size || !hasAncestor(item,p=>collapsed.has(p.id));
+  });
   $('tree').style.height = treeItems.length ? (treeItems.length * rowHeight) + 'px' : '';
   $('treeNote').textContent = t(state.tab === 'layers' ? 'layerCount' : 'objectCount', format(treeItems.length));
   renderTreeWindow(true);
@@ -501,9 +627,26 @@ function renderTreeWindow(force = false) {
     row.dataset.index = i;
     row.setAttribute('aria-setsize', treeItems.length);
     row.setAttribute('aria-posinset', i + 1);
-    row.classList.toggle('off', !item.on); row.classList.toggle('selected', state.tab === 'objects' && item === state.selected);
+    const layers=state.tab==='layers';
+    const on=layers?layerVisible(item.index):visibleInHierarchy(item.object);
+    row.classList.toggle('off', !on);
+    row.classList.toggle('selected', layers ? item===activeLayer : item===state.selected);
     const checkbox = document.createElement('input'); checkbox.type = 'checkbox'; checkbox.checked = item.on;
-    checkbox.setAttribute('aria-label', t('showObject') + item.name);
+    checkbox.setAttribute('aria-label', t(layers?'showLayer':'showObject') + item.name);
+    const lamp=document.createElement('label');
+    lamp.className='lamp'; lamp.append(checkbox, icon('showAll'));
+    lamp.title=item.on&&!on && !state.isolated?t('disabledLayer'):t('onHeading');
+    const lock=document.createElement('button');
+    lock.className='lock'; lock.title=t('lock'); lock.setAttribute('aria-label',lock.title+' '+item.name);
+    const inherited=layers ? hasAncestor(item,l=>l.locked) : isLocked({layerIndex:item.layerIndex});
+    lock.disabled=inherited;
+    lock.append(icon(inherited||item.locked?'locked':'unlocked'));
+    lock.setAttribute('aria-pressed',!!item.locked || inherited);
+    lock.onclick=()=>{
+      item.locked=!item.locked;
+      if (state.selected && isLocked(state.selected)) selectRecord(null);
+      else renderTree();
+    };
     checkbox.addEventListener('change', () => { item.on = checkbox.checked; updateVisibility(); });
     const swatch = document.createElement('span'); swatch.className = 'swatch';
     const color = item.color;
@@ -513,20 +656,43 @@ function renderTreeWindow(force = false) {
     const name = document.createElement('button'); name.className = 'tree-name'; name.textContent = item.name;
     name.title = item.name;
     name.addEventListener('click', () => {
-      if (state.tab === 'objects') selectRecord(item);
+      if (state.tab === 'objects') {
+        if (!isLocked(item)) selectRecord(item);
+        else workspace.log(t('lock'));
+      }
       else {
-        const box = new THREE.Box3(); state.records.filter(r => r.layerIndex === item.index).forEach(r => box.union(new THREE.Box3().setFromObject(r.object)));
+        activeLayer=item;
+        const box = new THREE.Box3();
+        for (const r of state.records) {
+          const l=state.layers[r.layerIndex];
+          if (l && (l===item || hasAncestor(l,p=>p===item)) && visibleInHierarchy(r.object))
+            box.union(new THREE.Box3().setFromObject(r.object));
+        }
+        refreshProperties(); renderTree();
         fitBox(box);
       }
     });
+    const cell=document.createElement('div');cell.className='name-cell';
     if (state.tab === 'layers') {
       let depth = 0, parent = item.parentLayerId, seen = new Set();
-      while (parent && depth < 8 && !seen.has(parent)) { seen.add(parent); const p = state.layers.find(l => l.id === parent); if (!p) break; depth++; parent = p.parentLayerId; }
-      name.style.setProperty('--indent', (depth * 10) + 'px');
+      while (parent && depth < 8 && !seen.has(parent)) { seen.add(parent); const p = parents.get(parent); if (!p) break; depth++; parent = p.parentLayerId; }
+      cell.style.paddingLeft=(depth*10)+'px';
+      if (childLayers.has(item.id) && !$('search').value.trim()) {
+        const twist=document.createElement('button');
+        twist.textContent=collapsed.has(item.id)?'▸':'▾';twist.className='twist';
+        twist.setAttribute('aria-expanded',!collapsed.has(item.id));
+        twist.setAttribute('aria-label',item.name);
+        twist.onclick=()=>{
+          if (collapsed.has(item.id)) collapsed.delete(item.id); else collapsed.add(item.id);
+          renderTree();
+        };
+        cell.append(twist);
+      }
     }
     const count = document.createElement('span'); count.className = 'tree-count';
     count.textContent = state.tab === 'layers' ? String(layerCounts.get(item.index) || 0) : item.type;
-    row.append(name, swatch, checkbox, count); segment.append(row);
+    cell.append(name);
+    row.append(cell, lamp, lock, swatch, count); segment.append(row);
     if (String(i) === focusIndex) (focused.tagName === 'INPUT' ? checkbox : name).focus({ preventScroll: true });
   }
   if (!treeItems.length) { const empty = document.createElement('p'); empty.className = 'tree-empty'; empty.textContent = state.loaded ? t('noMatches') : t('treeWaiting'); tree.append(empty); }
@@ -546,6 +712,12 @@ function clearModel() {
   textures.forEach(t => t.dispose()); geometries.forEach(g => g.dispose()); temporaryMaterials.clear();
   if (model) normalizer.remove(model);
   model = null; state.records = []; state.layers = []; state.selected = null; state.loaded = false;
+  parents.clear(); collapsed.clear(); childLayers.clear(); activeLayer=null;
+  $('savedViews').replaceChildren();
+  $('coords').textContent=''; $('units').textContent='';
+  $('search').value='';
+  $('onlyOn').setAttribute('aria-pressed','false');
+  refreshProperties();
   layerCounts.clear(); treeScroll.scrollTop = 0; renderTree(); warn([]);
   normalizer.position.set(0, 0, 0); normalizer.scale.setScalar(1);
   loader?.dispose(); if (loader?.workerSourceURL) URL.revokeObjectURL(loader.workerSourceURL); loader = null;
@@ -598,6 +770,11 @@ async function loadModel(message) {
     model = object; normalizer.add(model);
     state.unit = unitLabel(model.userData.settings);
     state.layers = (model.userData.layers || []).map((l, index) => ({ ...l, index, name: l.name || t('layerName', index + 1), on: l.visible !== false, initial: l.visible !== false }));
+    for (const layer of state.layers) {
+      if (layer.id) parents.set(layer.id,layer);
+      if (layer.parentLayerId) childLayers.add(layer.parentLayerId);
+    }
+    $('units').textContent=state.unit || t('modelUnits');
     model.traverse(o => {
       if (o.isLight) { o.visible = false; return; }
       if (!o.geometry || !(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return;
@@ -646,6 +823,8 @@ async function loadModel(message) {
     }
     $('loading').hidden = true;
     $('status').textContent = t('status', format(state.records.length), format(Math.round(triangles)));
+    workspace.log(state.filename+'  ·  3DM '+version+'  ·  '+format(state.bytes / 1048576)+' MiB');
+    refreshProperties(); four.fit();
     warn(warnings, diagnostics); renderTree(); post({ type: 'modelLoaded', count: state.records.length });
   } catch (error) {
     if (sequence === loadSequence && error.name !== 'AbortError') {
@@ -670,7 +849,7 @@ function wireEvents() {
   function updatePen() {
     state.penWeight = weight.valueAsNumber;
     $('penValue').value = state.penWeight.toFixed(2) + ' px';
-    invalidate();
+    sceneChanged();
   }
   updatePen();
   weight.oninput = updatePen;
@@ -687,14 +866,29 @@ function wireEvents() {
     }
     $('azimuthValue').value = azimuth.value + '°';
     $('altitudeValue').value = altitude.value + '°';
-    invalidate();
+    drawSun(); sceneChanged();
   }
   $('azimuth').oninput = $('altitude').oninput = () => updateSun();
+  const dial=$('sunDial');
+  function turnSun(e) {
+    const r=dial.getBoundingClientRect(), x=e.clientX-r.x-r.width/2,y=e.clientY-r.y-r.height/2;
+    if (Math.hypot(x,y)<3) return;
+    $('azimuth').value=(Math.atan2(x,-y)*180/Math.PI+360)%360;
+    updateSun();
+  }
+  dial.onpointerdown=e=>{dial.setPointerCapture(e.pointerId);turnSun(e);};
+  dial.onpointermove=e=>{if (dial.hasPointerCapture(e.pointerId)) turnSun(e);};
   $('resetSun').onclick = () => updateSun(true);
   updateSun(true);
   $('displayMode').onchange = event => applyMode(event.target.value);
   for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => chooseView(b.dataset.view);
   const menu = $('viewMenu');
+  const summary=menu.querySelector('summary');
+  summary.title=t('viewTitleTip');
+  summary.oncontextmenu=e=>{e.preventDefault();menu.open=true;};
+  summary.ondblclick=e=>{e.preventDefault();menu.open=false;layout(!state.four);};
+  $('fourView').onclick=()=>layout(true);
+  $('singleView').onclick=()=>layout(false);
 
   for (const b of menu.querySelectorAll('[data-projection]')) b.onclick = () => {
     if ((b.dataset.projection === 'parallel') !== state.ortho) toggleProjection();
@@ -702,6 +896,10 @@ function wireEvents() {
   let dock = 'layers';
   function showDock(tab) {
     dock = tab;
+    $('dockTitle').textContent=$(tab+'Tab').title;
+    $('propertiesPanel').hidden=tab!=='properties';
+    if (tab==='properties') refreshProperties();
+    if (tab==='sun') drawSun();
     const tree = tab === 'layers' || tab === 'objects';
     $('treePanel').hidden = !tree;
     $('viewsPanel').hidden = tab !== 'views';
@@ -725,7 +923,20 @@ function wireEvents() {
     if (dock === 'views' && !$('sidebar').contains(e.target) && !$('toggleSidebar').contains(e.target)) dismissViews();
   });
   syncViewControls();
-  $('fit').onclick = () => fitAll(); $('resetVisibility').onclick = resetVisibility; $('showAll').onclick = showAll;
+  $('resetVisibility').onclick = resetVisibility; $('showAll').onclick = showAll;
+  $('allOn').onclick=showAll;
+  $('onlyOn').onclick=()=>{
+    const btn=$('onlyOn');
+    btn.setAttribute('aria-pressed',btn.getAttribute('aria-pressed')!=='true');
+    treeScroll.scrollTop=0;renderTree();
+  };
+  $('collapseTree').onclick=()=>{ for(const id of childLayers) collapsed.add(id); renderTree(); };
+  $('expandTree').onclick=()=>{ collapsed.clear(); renderTree(); };
+  $('unlockAll').onclick=()=>{
+    for(const layer of state.layers) layer.locked=false;
+    for(const record of state.records) record.locked=false;
+    renderTree();
+  };
   $('sectionToggle').onclick = toggleSection; $('sectionAxis').onchange = updateSection; $('sectionSlider').oninput = updateSection;
   $('search').oninput = () => { treeScroll.scrollTop = 0; renderTree(); };
   treeScroll.addEventListener('scroll', () => renderTreeWindow(), { passive: true });
@@ -753,7 +964,7 @@ function wireEvents() {
   narrow.addEventListener('change', () => setPanel(!narrow.matches));
   $('toggleSidebar').onclick = () => setPanel(document.body.classList.contains('sidebar-hidden'));
   function setLight(light) {
-    document.body.classList.toggle('light', light);
+    document.body.classList.toggle('light', light); drawSun();
     $('theme').lastElementChild.textContent = light ? t('dark') : t('light');
   }
   let theme;
@@ -766,8 +977,36 @@ function wireEvents() {
     theme = light ? 'light' : 'dark'; setLight(light);
     try { localStorage.setItem('Rhino3DQL.theme', theme); } catch {}
   };
-  $('grid').onclick = () => { state.grid = !state.grid; grid.visible = state.grid; $('grid').classList.toggle('active', state.grid); invalidate(); };
-  $('isolate').onclick = () => { if (state.selected) { state.isolated = !state.isolated; $('isolate').classList.toggle('active', state.isolated); updateVisibility(); } };
+  $('grid').onclick = () => { state.grid = !state.grid; grid.visible = state.grid; $('grid').classList.toggle('active', state.grid); workspace.sync(); sceneChanged(); };
+  $('isolate').onclick = () => { if (state.selected) { state.isolated = !state.isolated; $('isolate').classList.toggle('active', state.isolated); updateVisibility(); workspace.sync(); } };
+  function panel(tab) { setPanel(true); showDock(tab); }
+  function setTool(tool) {
+    if (tool==='orbit' && !['iso','saved'].includes(state.view)) chooseView('iso');
+    state.tool=tool; updateMouse(); workspace.sync();
+  }
+  function zoom(factor) {
+    if (camera.isOrthographicCamera) {
+      camera.zoom=THREE.MathUtils.clamp(camera.zoom*factor,.01,2000);
+    } else {
+      const delta=camera.position.clone().sub(controls.target);
+      camera.position.copy(controls.target).add(delta.divideScalar(factor));
+    }
+    camera.updateProjectionMatrix(); controls.update(); invalidate();
+  }
+  function fit() { fitAll(); four.fit(); }
+  workspace=createWorkspace({state,chooseView,applyMode,panel,setTool,zoom,fit,layout,
+    zoomSelected:()=>fitBox(new THREE.Box3().setFromObject(state.selected.object)),
+    clear:()=>selectRecord(null), projection:toggleProjection,
+    hide:()=>{state.selected.on=false;selectRecord(null);updateVisibility();}
+  });
+  $('closeDock').onclick=()=>setPanel(false);
+  try {state.classic=localStorage.getItem('Rhino3DQL.mouse')==='classic';} catch {}
+  $('mouseStyle').onclick=()=>{
+    state.classic=!state.classic; updateMouse();
+    try {localStorage.setItem('Rhino3DQL.mouse',state.classic?'classic':'rhino');} catch {}
+    workspace.log(state.classic?t('navigation'):t('mouseTip'));
+  };
+  showDock('layers'); updateMouse();
   $('closeWarnings').onclick = () => $('warnings').hidden = true;
   $('retry').onclick = () => { if (lastLoad) loadModel(lastLoad); };
   document.addEventListener('keydown', e => {
@@ -779,19 +1018,23 @@ function wireEvents() {
       if (e.key === 'Escape') { e.preventDefault(); requestImmersive(false); }
       return;
     }
+    if (e.key==='Escape' && state.tool!=='pointer' && !e.target.closest?.('input,select')) { setTool('pointer'); e.preventDefault();return; }
     if (menu.open && e.key === 'Escape') { menu.open = false; menu.querySelector('summary').focus(); e.preventDefault(); return; }
     if (dock === 'views' && e.key === 'Escape') {
       dismissViews(); $(narrow.matches ? 'toggleSidebar' : state.tab + 'Tab').focus();
       e.preventDefault(); return;
     }
-    if (e.key === ' ' && e.target.closest('button,summary')) return;
-    const editing = e.target.closest('input,textarea,select,[contenteditable=true]');
+    if (e.key === ' ' && e.target.closest?.('button,summary')) return;
+    const editing = e.target.closest?.('input,textarea,select,[contenteditable=true]');
     if (editing) { if (e.key === 'Escape') { e.target.blur(); e.preventDefault(); } return; }
     if (e.ctrlKey || e.altKey || e.metaKey || e.repeat) return;
     switch (e.key.toLowerCase()) {
       case ' ': case 'escape': e.preventDefault(); post({ type: 'close' }); break;
       case 'f11': e.preventDefault(); post({ type: 'fullscreen' }); break;
-      case 'f': fitAll(); break;
+      case 'f': fit(); break;
+      case 'f3': e.preventDefault();panel('properties');break;
+      case 'f7': e.preventDefault();$('grid').click();break;
+      case '/': e.preventDefault();$('commandInput').focus();break;
       case 's': toggleSection(); break;
       case 'o': toggleProjection(); break;
       case 't': $('toggleSidebar').click(); break;
@@ -806,7 +1049,7 @@ function wireEvents() {
 function dispose() {
   if (state.disposed) return;
   state.disposed = true; loadSequence++; loadAbort?.abort(); clearTimeout(loadTimer);
-  clearModel(); penPass?.dispose(); treeObserver?.disconnect(); controls?.dispose(); resizeObserver?.disconnect();
+  clearModel(); four?.dispose(); conceptPass?.dispose(); penPass?.dispose(); treeObserver?.disconnect(); controls?.dispose(); resizeObserver?.disconnect();
   scene?.environment?.dispose(); ground?.geometry.dispose(); ground?.material.dispose();
   grid?.geometry.dispose(); grid?.material.dispose(); renderer?.dispose();
 }

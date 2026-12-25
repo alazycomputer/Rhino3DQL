@@ -72,7 +72,21 @@ try {
         } while ([DateTime]::UtcNow -lt $until)
         throw "Timed out: $expression"
     }
-    [void](Evaluate "window.el=id=>document.getElementById(id);window.s=__rhinoViewer.state;window.list=el('tree').parentElement;el('showAll').click();window.fullBounds=el('liveBounds').textContent;el('objectsTab').click();list.scrollTop=list.scrollHeight")
+    [void](Evaluate "window.el=id=>document.getElementById(id);window.s=__rhinoViewer.state;window.list=el('tree').parentElement;el('showAll').click();window.fullBounds=el('liveBounds').textContent")
+    [void](Evaluate "window.command=name=>{const c=el('commandInput');c.focus();c.value=name;c.dispatchEvent(new Event('input'));c.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));};command('4View')")
+    WaitFor "s.four && document.querySelectorAll('.aux-view canvas').length===3 && Array.from(document.querySelectorAll('.aux-view canvas')).every(c=>c.width===el('viewport').firstElementChild.width)"
+    [void](Evaluate "command('Concept')")
+    Check "s.mode==='concept' && el('panes').dataset.mode==='concept' && el('penOptions').hidden"
+    [void](Evaluate "document.querySelector('.aux-view.front .aux-title').dispatchEvent(new MouseEvent('dblclick'));")
+    Check "!s.four && s.view==='front' && __rhinoViewer.camera.isOrthographicCamera && !document.querySelector('.aux-view')"
+    [void](Evaluate "command('Perspective');command('_ZE');command('Rendered');el('commandInput').blur();el('objectsTab').click()")
+    Check "s.mode==='original' && !s.ortho && el('commandList').hidden"
+    [void](Evaluate "el('tree').querySelector('.lock').click();el('tree').querySelector('.tree-name').click()")
+    Check "s.records[0].locked && !s.selected"
+    [void](Evaluate "el('unlockAll').click();el('tree').querySelector('.tree-name').click();el('propertiesTab').click()")
+    Check "s.selected===s.records[0] && !el('propertiesPanel').hidden && el('propertiesPanel').textContent.includes(s.selected.name)"
+    Write-Host "PASS 4View, Concept, maximize, command aliases, selection locks and properties."
+    [void](Evaluate "el('objectsTab').click();list.scrollTop=list.scrollHeight")
     WaitFor "!!el('tree').querySelector('[data-index=' + CSS.escape(String(s.records.length-1)) + ']')"
     Check "el('tree').querySelectorAll('.tree-row').length < 100"
     [void](Evaluate "el('tree').lastElementChild.lastElementChild.querySelector('button').click();el('isolate').click();")
