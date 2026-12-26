@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { t } from './language.js';
+import { demo } from './demo.js';
 
 const $ = id => document.getElementById(id);
 const maxPixels = 16 * 1024 * 1024;
@@ -19,9 +20,10 @@ function pngData(canvas) {
 
 export function wireSnippetExport(renderer, viewport, state, renderScene) {
   const host = window.chrome?.webview;
-  if (!host) return;
+  if (!host && !demo) return;
   const dialog = $('snippetDialog'), format = $('snippetFormat'), scale = $('snippetScale');
   const save = $('saveSnippet'), status = $('snippetStatus');
+  if (demo) format.querySelector('[value=tiff]').remove();
   const gl = renderer.getContext();
   const maxSide = Math.min(8192, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), renderer.capabilities.maxTextureSize);
   let pending = null;
@@ -79,13 +81,13 @@ export function wireSnippetExport(renderer, viewport, state, renderScene) {
     format.disabled = scale.disabled = $('jpegQuality').disabled = false;
     updateOptions();
   }
-  host.addEventListener('message', e => {
+  host?.addEventListener('message', e => {
     if (e.data?.type === 'snippetResult' && pending && e.data.id === pending.id)
       finish(e.data.error ? t('snippetFailed', e.data.error) : t('snippetSuccess', e.data.filename));
   });
   $('openSnippet').onclick = () => {
     if (!state.loaded || dialog.open) return;
-    $('snippetDestination').textContent = t('snippetDestination', state.filename);
+    $('snippetDestination').textContent = demo ? demo.destination : t('snippetDestination', state.filename);
     if (!pending) status.textContent = '';
     updateOptions(); dialog.showModal();
   };
@@ -105,7 +107,15 @@ export function wireSnippetExport(renderer, viewport, state, renderScene) {
     status.textContent = t('snippetBusy');
     try {
       const canvas = capture(Number(scale.value));
-      try { pending.data = await pngData(canvas); }
+      try {
+        if (demo) {
+          await demo.download(canvas, format.value, $('jpegQuality').valueAsNumber);
+          finish('');
+          dialog.close();
+          return;
+        }
+        pending.data = await pngData(canvas);
+      }
       finally { canvas.width = canvas.height = 1; }
       host.postMessage({type:'saveSnippet', id, format:format.value, quality:$('jpegQuality').valueAsNumber,
         chars:pending.data.length});

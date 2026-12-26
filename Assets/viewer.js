@@ -14,6 +14,7 @@ import { createWorkspace, drawSun } from './workspace.js';
 import { createFourView } from './four-view.js';
 import { ConceptPass } from './concept-pass.js';
 import { icon } from './tool-icons.js';
+import { demo } from './demo.js';
 
 const $ = id => document.getElementById(id);
 const post = data => window.chrome?.webview?.postMessage(data);
@@ -128,6 +129,13 @@ function initRenderer() {
   THREE.Object3D.DEFAULT_UP.set(0, 0, 1);
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  if (demo) {
+    // Leave the page scrollable until the visitor engages with the viewport.
+    renderer.domElement.addEventListener('wheel', e=>{
+      if (!document.hasFocus() && !document.fullscreenElement) e.stopImmediatePropagation();
+    },{capture:true,passive:true});
+    renderer.domElement.addEventListener('pointerdown',()=>renderer.domElement.focus({preventScroll:true}));
+  }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1;
@@ -723,6 +731,19 @@ function clearModel() {
   loader?.dispose(); if (loader?.workerSourceURL) URL.revokeObjectURL(loader.workerSourceURL); loader = null;
 }
 
+async function decodeRhino(data, sequence) {
+  loader = new Rhino3dmLoader().setLibraryPath('./rhino/').setWorkerLimit(1).setSubdivisionLevel(2);
+  // The preview is offline: external texture references must not cause requests.
+  loader.manager.setURLModifier(url => {
+    const u = new URL(url, location.href);
+    return ['data:', 'blob:'].includes(u.protocol) || u.origin === location.origin ? url : 'data:,';
+  });
+  const activeLoader = loader;
+  const object = await new Promise((resolve, reject) => activeLoader.parse(data, resolve, reject));
+  if (sequence !== loadSequence || state.disposed) { activeLoader.dispose(); return; }
+  return object;
+}
+
 async function loadModel(message) {
   const sequence = ++loadSequence;
   loadAbort?.abort(); loadAbort = new AbortController();
@@ -751,22 +772,15 @@ async function loadModel(message) {
     }
     if (sequence !== loadSequence) return;
     const signature = new TextDecoder().decode(new Uint8Array(data, 0, Math.min(32, data.byteLength)));
-    if (!signature.startsWith('3D Geometry File Format')) throw new Error(t('badHeader'));
+    if (!demo && !signature.startsWith('3D Geometry File Format')) throw new Error(t('badHeader'));
     const archiveVersion = Number(signature.slice(24).trim());
-    const activeId = activeViewId(data, archiveVersion);
+    const activeId = demo ? null : activeViewId(data, archiveVersion);
     const version = archiveVersion >= 50 ? String(archiveVersion / 10) : String(archiveVersion || '');
     state.bytes = data.byteLength;
     setProgress(t('parseMeshes'), t('parseProgress', format(data.byteLength / 1048576)));
     loadingStage = 'decoder';
-    loader = new Rhino3dmLoader().setLibraryPath('./rhino/').setWorkerLimit(1).setSubdivisionLevel(2);
-    // The preview is offline: external texture references must not cause requests.
-    loader.manager.setURLModifier(url => {
-      const u = new URL(url, location.href);
-      return ['data:', 'blob:'].includes(u.protocol) || u.origin === location.origin ? url : 'data:,';
-    });
-    const activeLoader = loader;
-    const object = await new Promise((resolve, reject) => activeLoader.parse(data, resolve, reject));
-    if (sequence !== loadSequence || state.disposed) { activeLoader.dispose(); return; }
+    const object = demo ? await demo.decode(data) : await decodeRhino(data, sequence);
+    if (sequence !== loadSequence || state.disposed) return;
     model = object; normalizer.add(model);
     state.unit = unitLabel(model.userData.settings);
     state.layers = (model.userData.layers || []).map((l, index) => ({ ...l, index, name: l.name || t('layerName', index + 1), on: l.visible !== false, initial: l.visible !== false }));
@@ -788,8 +802,11 @@ async function loadModel(message) {
       state.records.push(record);
       layerCounts.set(record.layerIndex, (layerCounts.get(record.layerIndex) || 0) + 1);
     });
-    prepareRhinoColors(state.records);
-    assignObjectColors(state.records);
+    if (demo) demo.prepareColors(state.records);
+    else {
+      prepareRhinoColors(state.records);
+      assignObjectColors(state.records);
+    }
     const diagnostics = model.userData.warnings || [];
     const warnings = diagnostics.some(w => w?.type === 'missing mesh') ? [t('meshWarning')] : [];
     if (!state.records.length) {
@@ -807,23 +824,26 @@ async function loadModel(message) {
     let triangles = 0;
     state.records.forEach(r => { if (r.object.isMesh) triangles += (r.object.geometry.index?.count || r.object.geometry.attributes.position?.count || 0) / 3; });
     if (triangles > 1500000) warnings.push(t('denseMesh'));
+    const formatLabel = demo ? 'GLB' : '3DM '+version;
     $('metadata').replaceChildren();
-    for (const text of [t('summary', format(state.records.length), format(state.layers.length)), t('triangles', format(Math.round(triangles))), null, `${format(state.bytes / 1048576)} MiB · 3DM ${version || ''}`]) {
+    for (const text of [t('summary', format(state.records.length), format(state.layers.length)), t('triangles', format(Math.round(triangles))), null, `${format(state.bytes / 1048576)} MiB · ${formatLabel}`]) {
       const row = document.createElement('div');
       if (text === null) row.id = 'liveBounds';
       else row.textContent = text;
       $('metadata').append(row);
     }
-    refreshVisibleBounds(); $('enterImmersive').disabled = false; $('openSnippet').disabled = !window.chrome?.webview;
+    refreshVisibleBounds(); $('enterImmersive').disabled = false; $('openSnippet').disabled = !demo && !window.chrome?.webview;
     state.loaded = true; state.loading = false;
     applyMode(state.mode); updateSection();
-    if (!loadSavedViews(activeId)) {
+    if (loadSavedViews(activeId)) {
+      if (demo) restoreView(model.userData.views.length);
+    } else {
       chooseView('iso');
       if (bounds().isEmpty()) fitBox(bounds(false), 'iso');
     }
     $('loading').hidden = true;
     $('status').textContent = t('status', format(state.records.length), format(Math.round(triangles)));
-    workspace.log(state.filename+'  ·  3DM '+version+'  ·  '+format(state.bytes / 1048576)+' MiB');
+    workspace.log(state.filename+'  ·  '+formatLabel+'  ·  '+format(state.bytes / 1048576)+' MiB');
     refreshProperties(); four.fit();
     warn(warnings, diagnostics); renderTree(); post({ type: 'modelLoaded', count: state.records.length });
   } catch (error) {
@@ -1057,7 +1077,10 @@ function dispose() {
 try {
   initializeLanguagePicker();
   initRenderer(); wireEvents(); renderTree();
-  if (window.chrome?.webview) {
+  if (demo) {
+    $('enterImmersive').hidden = !document.fullscreenEnabled;
+    loadModel(demo.message);
+  } else if (window.chrome?.webview) {
     window.chrome.webview.addEventListener('message', e => {
       if (e.data?.type === 'load') loadModel(e.data);
       else if (e.data?.type === 'immersiveChanged') setImmersive(e.data.active);

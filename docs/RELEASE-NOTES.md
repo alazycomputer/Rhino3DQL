@@ -1,5 +1,20 @@
 # Release notes
 
+## Rhino3DQL v0.3.0 Beta
+
+[Try the live Japanese Village demo](https://alazycomputer.github.io/Rhino3DQL/#demo) · [Download the Beta](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.0/QuickLook.Plugin.Rhino3DQL_v0.3.0.qlplugin) · [Stable v0.2.6](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.2.6)
+
+Preview Rhino `.3dm` files offline in QuickLook for Windows. This beta introduces a Rhino 9-style workspace with tabbed toolbars and a command line for read-only inspection.
+
+- **Four viewports.** Press **/**, enter `4View` and press **Enter**. Pan and zoom each view independently, or double-click a title to maximize it.
+- **Concept mode.** See shaded surfaces with fine outlines and softened colors. Adjust the sun direction with the new compass.
+- **Inspection.** Resize the side panel, filter visible items, collapse nested layers and lock objects against selection. Press **F3** to inspect the selected object.
+- **Mouse controls.** Right-drag to orbit in Perspective. Hold **Shift** and right-drag to pan. Click **Rhino** in the status bar to restore Classic navigation.
+
+**Install or update.** With QuickLook running, select `QuickLook.Plugin.Rhino3DQL_v0.3.0.qlplugin` in File Explorer, press **Space**, choose **Install** and restart QuickLook.
+
+**Beta limits.** Breps and extrusions need saved display meshes. The four views share one display mode. Image export captures the main viewport. [Compatibility and shortcuts](https://github.com/alazycomputer/Rhino3DQL/blob/v0.3.0/README.md#shortcuts)
+
 ## Rhino3DQL v0.2.6 Final
 
 Preview Rhino models in Windows File Explorer with QuickLook. This release adds a Rhino-style viewport with nine display modes, adjustable Pen line weight, saved cameras, sun direction controls and borderless immersive view.

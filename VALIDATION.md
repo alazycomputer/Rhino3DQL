@@ -1,5 +1,11 @@
 # Rhino3DQL validation
 
+## v0.3.0 Beta
+
+- The [packaged WebView2 interaction suite](tests/ViewerInteractionTests.ps1) exercised 1,350 objects, virtualized rows, selection locks, Properties, command aliases, four viewports, Concept mode and immersive view. The village model also exercised named views, lighting, clipping, Pen and PNG, JPEG and TIFF export.
+- The [live demo](https://alazycomputer.github.io/Rhino3DQL/#demo) shares the viewer UI and uses a compressed copy of the visible meshes. Browser downloads cover PNG and JPEG. Only the Windows plugin tests exercise the 3DM reader, host transfer and saving beside the source file.
+- The screenshots show the preview workspace. Desktop tests use a WebView2 test host. QuickLook installation, upgrade and application-level keyboard handling still need separate verification.
+
 ## v0.2.6
 
 - The Windows host transfer suite passed all 17 assertions. Both saved-camera parser tests passed.

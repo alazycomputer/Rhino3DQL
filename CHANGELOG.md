@@ -4,6 +4,7 @@
 
 | Version | Changes |
 | --- | --- |
+| [v0.3.0 Beta](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.3.0) | Explore four viewports, Concept mode, preview commands and resizable inspection panels in a Rhino 9-style workspace. |
 | [v0.2.6 Final](https://github.com/alazycomputer/Rhino3DQL/tree/v0.2.6) | Save the current viewport as PNG, JPEG or TIFF beside the model, with output size and JPEG quality controls. |
 | [v0.2.5](https://github.com/alazycomputer/Rhino3DQL/tree/v0.2.5) | Adjust Pen line weight and sun direction, switch cameras in the Named views panel, and read object details at the lower left. Archived package. |
 | [v0.2.4](https://github.com/alazycomputer/Rhino3DQL/tree/v0.2.4) | Restore saved Rhino cameras, draw visible contours in Pen mode, and preview materials with lighting tuned against Rhino 9. |
@@ -15,6 +16,14 @@
 | [v0.1.0](https://github.com/alazycomputer/Rhino3DQL/tree/v0.1.0) | Preview models in English or Simplified Chinese, follow the Windows language, and remember a manual language choice. |
 
 [Browse all tags](https://github.com/alazycomputer/Rhino3DQL/tags)
+
+## Rhino3DQL 0.3.0 Beta
+
+- Added tabbed toolbars, original vector icons, a compact overflow menu and a preview command line with autocomplete and recall.
+- Added four viewports with independent pan and zoom, double-click maximization and a Concept display mode with outlines and softened colors.
+- Added a resizable dock, object properties, selection locks, visibility filters, expandable layers and a sun direction dial.
+- Changed the default orbit control to right drag. The status bar offers Classic navigation for the previous mouse mapping.
+- Updated the [live village demo](https://alazycomputer.github.io/Rhino3DQL/#demo) to use the new workspace.
 
 ## Rhino3DQL 0.2.6 Final
 

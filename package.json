@@ -4,7 +4,7 @@
   "version": "0.3.0",
   "scripts": {
     "build:web": "node build-web.cjs",
-    "build:demo": "esbuild docs/village.js --bundle --format=esm --target=es2020 --minify --outfile=docs/village.bundle.js"
+    "build:demo": "node build-demo.cjs"
   },
   "dependencies": { "three": "0.186.1", "rhino3dm": "8.35.0" },
   "devDependencies": { "esbuild": "0.25.11" }
