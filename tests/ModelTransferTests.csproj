@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="..\PreviewLanguage.cs" Link="PreviewLanguage.cs" />
     <Compile Include="..\ModelTransfer.cs" Link="ModelTransfer.cs" />
+    <Compile Include="..\PluginUpdates.cs" Link="PluginUpdates.cs" />
   </ItemGroup>
 </Project>

@@ -56,7 +56,10 @@ function selectModel() {
   }
   const model = choice.dataset.model;
   document.querySelector('#model-credit').hidden = model !== 'victoria';
-  openDemo.href = 'preview/index.html?v=models-2&model=' + model;
+  document.querySelector('#model-tip').innerHTML = model === 'victoria'
+    ? 'In <strong>Named views</strong>, choose <strong>Victoria Memorial Hall</strong> to move from the estate to the building.'
+    : 'Double-click a viewport title for four views. Try <strong>Analyze</strong> to measure a roof or <strong>Clip</strong> to look inside.';
+  openDemo.href = 'preview/index.html?v=1.0.0&model=' + model;
   poster.hidden = false;
   poster.classList.toggle('memorial', model === 'victoria');
   launch.disabled = false;
@@ -123,18 +126,32 @@ document.addEventListener('keydown', event => {
 const preview = document.querySelector('#preview');
 const topics = document.querySelectorAll('.topics details');
 
+const screenButton = document.querySelector('.screen');
+const modeExample = document.querySelector('#mode-example');
+const smallTour = matchMedia('(max-width: 820px)');
+
 function showPreview(item) {
-  preview.src = item.dataset.export || 'screenshots/' + item.dataset.shot + '.png';
-  preview.alt = item.dataset.alt;
+  const mode = item.querySelector('#mode-example');
+  const shot = mode ? mode.value : item.dataset.shot;
+  preview.src = 'media/v1-' + shot + '.png';
+  preview.alt = mode ? 'Japanese Village in ' + mode.selectedOptions[0].text + ' mode' : item.dataset.alt;
+  screenButton.setAttribute('aria-label', 'Enlarge ' + preview.alt);
+}
+
+function positionPreview() {
+  const active = document.querySelector('.topics details[open]');
+  if (smallTour.matches && active) active.querySelector('summary').after(screenButton);
+  else document.querySelector('.showcase').prepend(screenButton);
 }
 
 topics.forEach(topic => {
-  const choices = topic.querySelectorAll('button');
+  const choices = topic.querySelectorAll('.choices button');
   topic.addEventListener('toggle', () => {
     if (!topic.open) return;
     for (const other of topics) {
       if (other !== topic) other.open = false;
     }
+    positionPreview();
     showPreview(topic.querySelector('[aria-pressed="true"]') || topic);
   });
   choices.forEach(choice => {
@@ -144,6 +161,17 @@ topics.forEach(topic => {
     });
   });
 });
+
+modeExample.addEventListener('change', () => showPreview(modeExample.closest('details')));
+document.querySelectorAll('.mode-picker button').forEach(button => {
+  button.addEventListener('click', () => {
+    const count = modeExample.length;
+    modeExample.selectedIndex = (modeExample.selectedIndex + Number(button.dataset.step) + count) % count;
+    showPreview(modeExample.closest('details'));
+  });
+});
+smallTour.addEventListener('change', positionPreview);
+positionPreview();
 
 const enlarged = document.querySelector('dialog');
 const fullImage = enlarged.querySelector('img');

@@ -5,8 +5,12 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; base-uri 'none'; form-action 'none'">
     <title>Rhino 3DM Preview</title>
-    <link rel="stylesheet" href="viewer.css?v=0.3.1">
-    <script type="module" src="viewer.bundle.js?v=0.3.1-models-2">
+    <link rel="stylesheet" href="viewer.css?v=1.0.0">
+    <link rel="stylesheet" href="selection.css?v=1.0.0">
+    <link rel="stylesheet" href="sections.css?v=1.0.0">
+    <link rel="stylesheet" href="measure.css?v=1.0.0">
+    <link rel="stylesheet" href="layer-tools.css?v=1.0.0">
+    <script type="module" src="viewer.bundle.js?v=1.0.0">
     </script>
   </head>
   <body>
@@ -21,7 +25,18 @@
     </div>
     <header>
       <div id="prompt">
-        <div id="commandHistory" role="status"></div>
+        <div class="history-row">
+          <div id="commandHistory" role="status"></div>
+          <div class="plugin-info">
+            <span id="pluginVersion"></span>
+            <button id="pluginUpdate" type="button" hidden>
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+                <path d="M13.5 6A5.8 5.8 0 1 0 13.6 10M13.5 1.7V6H9.2"/>
+              </svg>
+              <span id="pluginUpdateText" aria-live="polite"></span>
+            </button>
+          </div>
+        </div>
         <div class="command-row">
           <label for="commandInput" data-i18n="command">Command:</label>
           <input type="text" id="commandInput" spellcheck="false" autocomplete="off" data-i18n-placeholder="commandHelp">
@@ -55,6 +70,9 @@
           <option value="pen" data-i18n="pen">Pen</option>
           <option value="concept" data-i18n="concept">Concept</option>
           <option value="arctic" data-i18n="arctic">Arctic</option>
+          <option value="technical" data-i18n="technical">Technical</option>
+          <option value="xray" data-i18n="xray">X-Ray</option>
+          <option value="artistic" data-i18n="artistic">Artistic</option>
           <option value="clay" data-i18n="clay">Clay</option>
           <option value="color" data-i18n="objectColors">Object colors</option>
         </select>
@@ -101,12 +119,19 @@
               <span id="viewTitle">Perspective</span>
             </summary>
             <div class="view-commands">
-              <div id="menuViews"></div>
-              <div class="menu-heading" data-i18n="projectionLabel">Projection</div>
-              <button data-projection="perspective" data-i18n="perspective">Perspective</button>
-              <button data-projection="parallel" data-i18n="parallel">Parallel</button>
-              <div class="menu-heading" data-i18n="displayMode">Display mode</div>
-              <div id="menuModes"></div>
+              <div id="menuLayout"></div>
+              <details id="menuViews">
+                <summary data-icon="iso"><span data-i18n="setView">Set view</span></summary>
+              </details>
+              <details id="menuModes">
+                <summary data-icon="original"><span data-i18n="displayMode">Display mode</span></summary>
+              </details>
+              <hr>
+              <button data-projection="parallel" data-icon="parallel" data-i18n="parallel">Parallel</button>
+              <button data-projection="perspective" data-icon="projection" data-i18n="perspective">Perspective</button>
+              <button data-projection="twoPoint" data-icon="twoPoint" data-i18n="twoPoint">Two-point perspective</button>
+              <hr>
+              <div id="menuNavigate"></div>
             </div>
           </details>
           <canvas id="axes" width="144" height="144" aria-hidden="true">
@@ -152,6 +177,7 @@
           <button id="propertiesTab" data-panel="properties" data-icon="properties" data-i18n-title="properties"></button>
           <button id="objectsTab" data-panel="objects" data-icon="objects" data-i18n-title="objects"></button>
           <button id="viewsTab" data-panel="views" data-icon="views" data-i18n-title="namedViews"></button>
+          <button id="displaySettingsTab" data-panel="displaySettings" data-icon="displaySettings" data-i18n-title="displaySettings"></button>
           <button id="sunTab" data-panel="sun" data-icon="sun" data-i18n-title="sun"></button>
         </nav>
         <div class="panel-title"><span id="dockTitle"></span><button id="closeDock" data-i18n-title="closePanel" data-i18n-aria-label="closePanel">×</button></div>
@@ -184,6 +210,11 @@
         </div>
         <section id="viewsPanel" class="dock-page" hidden>
           <div id="savedViews"></div>
+        </section>
+        <section id="displayPanel" class="dock-page" hidden>
+          <label class="display-setting auto-updates" hidden data-i18n-title="updatePrivacy">
+            <input id="autoUpdates" type="checkbox" checked><span data-i18n="autoUpdates"></span>
+          </label>
         </section>
         <section id="sunPanel" class="dock-page" hidden>
           <canvas id="sunDial" width="376" height="376" data-i18n-title="azimuthTip"></canvas>

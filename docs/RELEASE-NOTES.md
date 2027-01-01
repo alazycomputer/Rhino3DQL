@@ -1,5 +1,15 @@
 # Release notes
 
+## Rhino3DQL v1.0.0 Final
+
+[Download the Windows .qlplugin](https://github.com/alazycomputer/Rhino3DQL/releases/download/v1.0.0/QuickLook.Plugin.Rhino3DQL_v1.0.0.qlplugin) · [Detailed release notes](releases/v1.0.0.md) · [User guide](v1.0.md) · [Validation](../VALIDATION.md)
+
+Compare four independently styled views, select groups of objects and inspect a model with section boxes, distance and angle tools. Technical, X-Ray and Artistic bring the total to 13 display modes. The viewer now adjusts camera depth as you orbit and refreshes embedded textures after decoding.
+
+To install or upgrade, select the downloaded `.qlplugin` in File Explorer with QuickLook running. Press **Space**, choose **Install** and confirm replacement if prompted. Restart QuickLook and open a `.3dm` to verify the version in the top bar. The Windows plugin can check GitHub for stable releases. Disable automatic checks in **Display settings**.
+
+Try [Japanese Village](https://alazycomputer.github.io/Rhino3DQL/?model=village#demo) or [Victoria Memorial](https://alazycomputer.github.io/Rhino3DQL/?model=victoria#demo) in your browser. Both demos download image exports to your device. QuickLook saves them beside your model.
+
 ## Rhino3DQL v0.3.1 Beta
 
 [Download the Windows plugin](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.1/QuickLook.Plugin.Rhino3DQL_v0.3.1.qlplugin) · [Try the live demo](https://alazycomputer.github.io/Rhino3DQL/#demo) · [Stable v0.2.6](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.2.6)

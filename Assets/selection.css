@@ -1,0 +1,17 @@
+/* Selection window and layer menu use the host's current theme. */
+.selection-rect {position:absolute;z-index:3;pointer-events:none;border:1px solid #1a66a6;
+  background:#4e98e52b;box-shadow:0 0 0 1px #ffffff90;color:#fff;overflow:hidden;
+  padding:0 3px;font:600 11px/1.75 "Segoe UI",sans-serif;text-shadow:0 1px 3px #001833,0 0 4px #001833}
+.selection-rect.crossing {border:1px dashed #127344;background:#42bc6a32}
+#selectionMenu {position:fixed;z-index:100;min-width:min(190px,calc(100vw - 8px));
+  max-width:min(340px,calc(100vw - 8px));max-height:min(325px,calc(100vh - 8px));
+  border:1px solid var(--line);padding:3px;background:var(--panel);
+  box-shadow:1px 3px 9px #0004;overflow:auto;overscroll-behavior:contain}
+#selectionMenu strong,#selectionMenu button span {display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#selectionMenu strong {font-size:11px;font-weight:600;padding:3px 6px;color:var(--muted);
+  border-bottom:1px solid var(--line);margin-bottom:2px}
+#selectionMenu button {width:100%;display:flex;text-align:left;align-items:center;gap:8px;
+  border-radius:0;height:24px;padding:2px 6px}
+#selectionMenu button:enabled:hover {background:var(--selected)}
+#selectionMenu .icon {width:17px;height:17px}
+#selectionMenu hr {margin:3px;border:none;border-top:1px solid var(--line)}

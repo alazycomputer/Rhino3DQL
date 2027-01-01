@@ -34,7 +34,17 @@ header {flex:none;position:relative;z-index:6;border-bottom:1px solid var(--line
 #prompt {position:relative;background:var(--prompt);border-left:9px solid var(--chrome)}
 #prompt::before,#toolRow::before,#palette::before {content:"";background:radial-gradient(var(--muted) .65px,transparent 1px) 0 0/3px 3px;opacity:.72}
 #prompt::before {position:absolute;left:-7px;top:12px;width:5px;height:17px}
-#commandHistory {height:19px;line-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:6px}
+.history-row,.plugin-info,#pluginUpdate {display:flex;align-items:center}
+.history-row {height:21px;gap:5px}
+.plugin-info {margin-left:auto;padding:0 6px;gap:8px;font-size:11.5px;white-space:nowrap;color:var(--muted)}
+#pluginVersion {font-weight:600}
+#pluginUpdate {font-size:11.5px;height:19px;border-radius:2px;gap:4px;padding:0 5px;color:var(--text)}
+#pluginUpdate svg {color:var(--accent)}
+#pluginUpdate.available {background:#1165a6;color:white;border-color:#2585cb}
+#pluginUpdate.available svg {color:white}
+#pluginUpdate.available:hover {background:#0e538a}
+#displayPanel .auto-updates {margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+#commandHistory {min-width:0;height:19px;line-height:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:6px}
 .command-row,.tool-tabs,#toolPages,#tools,#toolRow,.modes,.file-tools,.preferences,footer,.toggles,.view-tabs,.panel-title,.panel-tools,.range-control {display:flex;align-items:center}
 .command-row {height:22px;border-top:1px solid var(--rule);padding:0 4px 0 6px}
 .command-row label {font-weight:600}
@@ -48,7 +58,7 @@ header {flex:none;position:relative;z-index:6;border-bottom:1px solid var(--line
 .tool-tabs {height:25px;background:var(--tab);border-block:1px solid var(--line);padding-left:7px}
 #toolPages,#tools,.view-tabs,#palette {overflow:auto;scrollbar-width:none}
 #toolPages {align-self:stretch;min-width:0}
-#toolPages button {height:100%;padding:0 9px;color:var(--muted);border-radius:5px 5px 0 0}
+#toolPages button {height:100%;padding:0 7px;color:var(--muted);border-radius:5px 5px 0 0}
 #toolPages button[aria-pressed=true] {background:var(--chrome);color:var(--text);border-color:var(--line);border-bottom-color:transparent}
 .preferences {margin-left:auto;gap:2px;padding-inline:4px}
 .preferences .icon {width:16px;height:16px}
@@ -77,30 +87,39 @@ main {display:flex;flex:1;min-height:0;position:relative}
 #palette hr {width:90%;grid-column:1/-1;height:1px;border:0;border-top:1px solid var(--line);margin:3px auto}
 #palette::before {grid-column:1/-1;width:18px;height:5px;margin:4px auto}
 .drawing {display:flex;flex-direction:column;flex:1;min-width:0}
-#panes {flex:1;min-height:0;display:grid;grid-template:100%/100%}
-body:not(.immersive) #panes.four {grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr));gap:3px;background:var(--line)}
+#panes {position:relative;--split-x:50%;--split-y:50%;flex:1;min-height:0;display:grid;grid-template:100%/100%}
+body:not(.immersive) #panes.four {grid-template:calc(var(--split-y) - 1.5px) 1fr/calc(var(--split-x) - 1.5px) 1fr;gap:3px;background:var(--line)}
 body:not(.immersive) .four #viewport {grid-column:2;grid-row:1}
+body:not(.immersive) .four #viewport::after {content:"";position:absolute;inset:0;border:2px solid var(--title);pointer-events:none;z-index:1}
+body.immersive #viewport {grid-area:1/1!important}
 #viewport,.aux-view {min-height:0;min-width:0;position:relative;overflow:hidden;background:linear-gradient(var(--viewport-top),var(--viewport-base))}
-#panes:is([data-mode=wire],[data-mode=shaded],[data-mode=ghosted]) {--viewport-top:#9da3aa;--viewport-base:#9da3aa}
-.light #panes:is([data-mode=wire],[data-mode=shaded],[data-mode=ghosted]) {--viewport-top:#bfc3c7;--viewport-base:#bfc3c7}
-#panes[data-mode=concept] {--viewport-top:#cddfe6;--viewport-base:#e8dfd0}
-#panes[data-mode=arctic] {--viewport-top:#f5f5f3;--viewport-base:#f5f5f3}
+:is(.aux-view,#viewport):is([data-mode=wire],[data-mode=shaded],[data-mode=ghosted]) {--viewport-top:#9da3aa;--viewport-base:#9da3aa}
+.light :is(.aux-view,#viewport):is([data-mode=wire],[data-mode=shaded],[data-mode=ghosted]) {--viewport-top:#bfc3c7;--viewport-base:#bfc3c7}
+:is(.aux-view,#viewport)[data-mode=concept] {--viewport-top:#cddfe6;--viewport-base:#e8dfd0}
+:is(.aux-view,#viewport)[data-mode=arctic] {--viewport-top:#f5f5f3;--viewport-base:#f5f5f3}
 #viewport>canvas:first-child,.aux-view>canvas {display:block;width:100%;height:100%;touch-action:none;outline:0}
 #viewMenu,.aux-title {position:absolute;left:2px;top:2px;z-index:4;max-width:calc(100% - 4px)}
 #viewMenu>summary,.aux-title {display:flex;align-items:center;width:fit-content;max-width:100%;height:21px;padding:0 5px;background:var(--title);color:white;font-size:13px;font-weight:600;border:none;border-radius:0;user-select:none}
-#viewTitle {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewMenu>summary {position:relative;z-index:1}
+#viewTitle {pointer-events:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #viewMenu>summary::after {content:"";margin-left:5px;width:13px;height:100%;flex:none;border-left:1px solid #ffffff70;background:white;clip-path:polygon(0 0,1px 0,1px 100%,0 100%,0 0,4px 9px,12px 9px,8px 13px,4px 9px)}
-.aux-title {background:#ffffffca;color:#25292f;font-weight:400}
-.aux-title:hover {color:var(--text)}
-.view-commands {width:194px;max-width:100%;max-height:min(415px,calc(100vh - 202px));overflow:auto;margin-top:1px;padding:2px;background:var(--panel);border:1px solid var(--line);box-shadow:1px 3px 7px #0003}
-.four .view-commands {max-height:calc(50vh - 118px)}
-.view-commands button {display:flex;justify-content:start;gap:7px;align-items:center;width:100%;height:24px;padding:2px 6px;border-radius:0;text-align:left}
+.aux-title {background:var(--chrome);color:var(--text);font-weight:400;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis}
+.aux-title:enabled:hover {background:var(--selected)}
+#viewMenu[open] {z-index:8}
+.view-commands {position:fixed;width:min(223px,calc(100vw - 8px));overflow:auto;overscroll-behavior:contain;padding:3px;background:var(--panel);border:1px solid var(--line);box-shadow:1px 3px 9px #0004}
+.view-commands :is(button,summary) {display:flex;justify-content:start;gap:8px;align-items:center;width:100%;height:24px;padding:2px 6px;border:1px solid transparent;border-radius:0;text-align:left}
 .view-commands .icon {height:17px;width:17px}
-.view-commands button[aria-pressed=true]::after {content:"✓";margin-left:auto;padding-right:5px}
-.menu-heading,#menuViews summary {padding:3px 6px}
-.menu-heading {color:var(--muted);font-size:11px;border-top:1px solid var(--line);margin-top:3px}
+.view-commands summary::after {content:"";margin-left:auto;margin-right:5px;width:5px;height:5px;border:solid currentColor;border-width:1px 1px 0 0;transform:rotate(45deg)}
+.view-commands details[open] summary::after {transform:rotate(135deg)}
+.view-commands details[open] summary {background:var(--hover)}
+.view-commands details button {padding-left:19px}
+.view-commands hr {border:none;border-top:1px solid var(--line);margin:3px}
+.view-commands button[aria-pressed=true]::after {content:"✓";margin-left:auto;color:var(--accent);font-weight:600}
+#menuNavigate span {margin-left:auto;color:var(--muted);font-size:11px}
+#menuNavigate button[aria-pressed=true]::after {display:none}
 #axes {position:absolute;bottom:3px;left:3px;width:68px;height:68px;pointer-events:none}
 .view-tabs {background:var(--tab);border-top:1px solid var(--line);padding:0 6px;min-height:25px}
+.view-tabs button[data-view] {min-width:0;max-width:26%;overflow:hidden;text-overflow:ellipsis}
 .view-tabs button {padding:0 13px;height:18px;border-radius:0;border-left-color:var(--muted)}
 .view-tabs button:has(.icon) {padding:0 6px;border:0}
 .view-tabs .icon {width:16px;height:16px}
@@ -240,3 +259,28 @@ body.immersive #viewport > :not(canvas:first-child,#exitImmersive) {display:none
 .snippet-actions {display:flex;justify-content:flex-end;gap:6px;margin-top:16px}
 .snippet-actions button {border-color:var(--line)}
 #saveSnippet {background:var(--title);color:white}
+
+/* The drawing stays in one WebGL context as viewport dividers move. */
+.view-divider {display:none;position:absolute;touch-action:none;z-index:3;background:transparent}
+body:not(.immersive) .four .view-divider {display:block}
+.view-divider.across {height:5px;left:0;right:0;top:calc(var(--split-y) - 2.5px);cursor:row-resize}
+.view-divider.down {width:5px;top:0;bottom:0;left:calc(var(--split-x) - 2.5px);cursor:col-resize}
+.view-divider:is(:hover,:active) {background:var(--title)}
+:is(.aux-view,#viewport)[data-mode=xray] {--viewport-top:#101e2c;--viewport-base:#122d3e}
+:is(.aux-view,#viewport)[data-mode=artistic] {--viewport-top:#e5dbbf;--viewport-base:#fffcef}
+#displayPanel {padding:8px;container-type:inline-size}
+#displayPanel>button,#propertiesPanel>button,#displayPanel>select {background:var(--field);border:1px solid var(--line);margin:4px 0;padding:4px 7px;min-height:25px}
+#displayPanel>button:enabled:hover,#propertiesPanel>button:enabled:hover {background:var(--hover)}
+#displayPanel>select {width:100%}
+.display-setting {display:flex;align-items:center;gap:5px;margin:7px 0}
+.display-setting:has(input[type=range]) {display:grid;grid-template-columns:1fr auto;gap:2px}
+.display-setting input[type=range] {grid-column:1/-1;width:100%;margin:0}
+.display-setting input[type=checkbox] {accent-color:var(--accent)}
+.display-setting output {font-variant-numeric:tabular-nums;color:var(--muted)}
+#displayPanel details {margin-top:7px;border-top:1px solid var(--line);padding-top:7px}
+#displayPanel details p {white-space:pre-line;line-height:1.7}
+#propertiesPanel {user-select:text}
+#propertiesPanel span {min-width:0}
+#propertiesPanel div {grid-template-columns:39% minmax(0,1fr)}
+#loading.transferring .loading-track {width:145px}
+#loading.transferring #loadingDetail {position:static;width:auto;height:auto;clip-path:none;margin-top:8px;color:#b7c4c8;font-size:11px}

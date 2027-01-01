@@ -1,7 +1,8 @@
 ﻿param(
     [Parameter(Mandatory=$true)][string]$Model,
     [Parameter(Mandatory=$true)][string]$Package,
-    [switch]$ExpectDecoderDetails
+    [switch]$ExpectDecoderDetails,
+    [switch]$SkipImmersive
 )
 # Run with Windows PowerShell -STA against a model with more than 1,200 previewable objects.
 $ErrorActionPreference = 'Stop'
@@ -73,12 +74,32 @@ try {
         throw "Timed out: $expression"
     }
     [void](Evaluate "window.el=id=>document.getElementById(id);window.s=__rhinoViewer.state;window.list=el('tree').parentElement;el('showAll').click();window.fullBounds=el('liveBounds').textContent")
+    $expectedVersion = $assembly.GetName().Version.ToString(3)
+    Check "el('pluginVersion').textContent==='Rhino3DQL v$expectedVersion' && !el('pluginUpdate').hidden && !el('autoUpdates').parentElement.hidden"
     [void](Evaluate "window.command=name=>{const c=el('commandInput');c.focus();c.value=name;c.dispatchEvent(new Event('input'));c.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));};command('4View')")
     WaitFor "s.four && document.querySelectorAll('.aux-view canvas').length===3 && Array.from(document.querySelectorAll('.aux-view canvas')).every(c=>c.width===el('viewport').firstElementChild.width)"
+    Check "s.modes.top==='wire' && s.modes.front==='shaded' && s.modes.right==='shaded' && el('displayMode').options.length===13"
     [void](Evaluate "command('Concept')")
     Check "s.mode==='concept' && el('panes').dataset.mode==='concept' && el('penOptions').hidden"
     [void](Evaluate "document.querySelector('.aux-view.front .aux-title').dispatchEvent(new MouseEvent('dblclick'));")
     Check "!s.four && s.view==='front' && __rhinoViewer.camera.isOrthographicCamera && !document.querySelector('.aux-view')"
+    [void](Evaluate "window.frontEye=__rhinoViewer.camera.position.clone();command('4View');document.querySelector('.aux-view.top .aux-title').click();")
+    Check "s.four && s.activeViewport==='top' && s.view==='top' && s.mode==='wire' && s.modes.iso==='concept'"
+    [void](Evaluate "document.querySelector('.aux-view.front .aux-title').click();command('MaxViewport');")
+    Check "!s.four && s.activeViewport==='front' && frontEye.distanceTo(__rhinoViewer.camera.position)<1e-5"
+    [void](Evaluate "command('TwoPointPerspective');")
+    Check "s.twoPoint && !s.ortho && Math.abs(__rhinoViewer.camera.getWorldDirection(frontEye.clone()).z)<1e-6"
+    [void](Evaluate "command('UndoView');")
+    Check "s.view==='front' && !s.twoPoint && s.ortho && s.canRedoView"
+    [void](Evaluate "command('RedoView');")
+    Check "s.twoPoint && s.canUndoView"
+    [void](Evaluate "command('Z');")
+    Check "s.tool==='zoomWindow' && !!document.querySelector('.zoom-overlay')"
+    [void](Evaluate "command('ZT');")
+    Check "s.tool==='zoomTarget' && document.querySelectorAll('.zoom-overlay').length===1"
+    [void](Evaluate "document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))")
+    Check "s.tool==='pointer' && !document.querySelector('.zoom-overlay') && s.loaded"
+    Write-Host "PASS active view, preserved camera, two-point projection, view history, zoom tools and cancellation."
     [void](Evaluate "command('Perspective');command('_ZE');command('Rendered');el('commandInput').blur();el('objectsTab').click()")
     Check "s.mode==='original' && !s.ortho && el('commandList').hidden"
     [void](Evaluate "el('tree').querySelector('.lock').click();el('tree').querySelector('.tree-name').click()")
@@ -86,6 +107,25 @@ try {
     [void](Evaluate "el('unlockAll').click();el('tree').querySelector('.tree-name').click();el('propertiesTab').click()")
     Check "s.selected===s.records[0] && !el('propertiesPanel').hidden && el('propertiesPanel').textContent.includes(s.selected.name)"
     Write-Host "PASS 4View, Concept, maximize, command aliases, selection locks and properties."
+    [void](Evaluate "el('objectsTab').click();el('tree').querySelectorAll('.tree-name')[1].dispatchEvent(new MouseEvent('click',{bubbles:true,shiftKey:true}));el('propertiesTab').click()")
+    Check "s.selection.size===2 && el('propertiesPanel').textContent.includes('Selected objects') && !!el('copyProperties')"
+    [void](Evaluate "el('isolate').click()")
+    Check "s.isolated && s.records.filter(r=>r.object.visible).length===2"
+    [void](Evaluate "el('isolate').click();command('SelAll')")
+    Check "s.selection.size===s.records.length"
+    [void](Evaluate "command('Invert');command('Distance')")
+    Check "!s.selected && !s.selection.size && s.tool==='distance' && !document.querySelector('.measure-layer').hidden"
+    [void](Evaluate "document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));el('sectionToggle').click();el('sectionAdd').click();")
+    Check "s.tool==='pointer' && s.section && el('sectionList').options.length===2"
+    [void](Evaluate "el('sectionBox').click();el('sectionMore').click();el('sectionScope').click()")
+    Check "el('sectionList').options.length===6 && el('sectionScope').checked"
+    [void](Evaluate "el('sectionReset').click();el('sectionToggle').click();el('displaySettingsTab').click();command('Technical')")
+    Check "!s.section && s.mode==='technical' && !el('penOptions').hidden && !el('displayPanel').hidden"
+    [void](Evaluate "el('syncModes').click()")
+    Check "Object.values(s.modes).every(mode=>mode==='technical')"
+    [void](Evaluate "el('resetDisplay').click();command('Rendered');el('commandInput').blur()")
+    Check "s.mode==='original' && s.modes.top==='wire' && !s.selection.size"
+    Write-Host "PASS multi-select, multi-isolate, select all, invert, measurement, section box, display sync and reset."
     [void](Evaluate "el('objectsTab').click();list.scrollTop=list.scrollHeight")
     WaitFor "!!el('tree').querySelector('[data-index=' + CSS.escape(String(s.records.length-1)) + ']')"
     Check "el('tree').querySelectorAll('.tree-row').length < 100"
@@ -103,6 +143,10 @@ try {
     if ($ExpectDecoderDetails) {
         Check "!el('decoderDetails').hidden && el('decoderMessages').children.length > 0"
         Write-Host (Evaluate "el('decoderMessages').textContent.slice(0,400)")
+    }
+    if ($SkipImmersive) {
+        Write-Host "PASS $($objectCount) objects, bounded row count, last-row isolation and live dimensions. Skipped monitor takeover."
+        return
     }
     [void](Evaluate "window.savedCamera=__rhinoViewer.camera;window.savedSelected=s.selected;el('enterImmersive').click()")
     WaitFor "document.body.classList.contains('immersive')"

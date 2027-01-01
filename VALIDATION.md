@@ -1,5 +1,21 @@
 # Rhino3DQL validation
 
+## v1.0.0 release checks
+
+The [1.0 guide](docs/v1.0.md) covers operation and limits. See [DEVELOPMENT.md](DEVELOPMENT.md) for reproducible commands.
+
+- All 16 Node tests passed for saved cameras, mesh snapping, angles, closed and open sections, picking under nested transforms, and batch cleanup. The .NET suite includes 17 host transfer checks and 30 checks of update and release handling. These cover Unicode paths, cancellation, missing files, out-of-order chunks, offline responses and package matching.
+- The 12 headless Chrome suites exercise the offline 3DM viewer, both local site models and individual rendering components. A controlled surface test checks 32 regions across projection types and display modes. A generated model with 24 block instances retained a 4 × 4 embedded texture and distinct instance IDs. The viewer rendered 13 distinct display modes, recovered after simulated WebGL context loss, handled malformed input and completed six replacement loads. Mixed and mesh-free models exercised the sampled edge fallback.
+- The local village demo contained 845 records and 772,792 triangles. Viewport tests exercised orbit, first-drag activation, maximize and restore, two-point projection, independent history and display modes. A separate layout check covered window widths from 655 to 1,920 pixels.
+- A Windows WPF host loaded the DLL and browser assets extracted from the QuickLook archive. With 1,350 generated points it exercised row virtualization, locks, selection, isolation, commands, camera changes, measurement activation, section controls and display reset. The immersive window test exercised the exit button and Escape. The background check skips monitor takeover.
+- The export harness decoded 13 images from a scratch copy of the tracked 3DM sample. Checks covered PNG, TIFF, JPEG quality, 0.5× through 3× output, five distinct display styles, an unavailable destination, retry and an unchanged source hash.
+
+The two live models use the same controls. The browser tests change through all 13 modes on both models, measure a distance in model units, open a six-plane section box and compare independent views. They verify PNG, JPEG and TIFF downloads. The TIFF and PNG pixel values matched for both samples. The website was checked at 23 viewport widths from 320 to 1,920 pixels.
+
+The packaged WebView2 test and direct QuickLook installation are separate checks. For an upgrade, open the release package through QuickLook, choose Install, restart QuickLook and open the sample. Confirm the version in the top bar and try an orbit. Store deployment, other graphics drivers and other CPU architectures require separate testing.
+
+The Japanese village uses a GLB. The Victoria Memorial demo decodes the [public Rhino 8 test model](docs/media/codex_victoria.3dm) directly. It checks 2,688 objects, 20 layers, a named view and the two embedded aerial textures. Run `node tests/SiteModels.cjs --live` to check GitHub Pages after a deployment.
+
 ## v0.3.0 Beta
 
 - The [packaged WebView2 interaction suite](tests/ViewerInteractionTests.ps1) exercised 1,350 objects, virtualized rows, selection locks, Properties, command aliases, four viewports, Concept mode and immersive view. The village model also exercised named views, lighting, clipping, Pen and PNG, JPEG and TIFF export.

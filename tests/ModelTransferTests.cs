@@ -54,5 +54,6 @@ internal static class ModelTransferTests
         bool emptyRejected = false;
         try { using (var t = new ModelTransfer(empty, "empty")) { } } catch (IOException) { emptyRejected = true; }
         Check(emptyRejected, "empty file produces error");
+        await PluginUpdateTests.Run(Check);
     }
 }

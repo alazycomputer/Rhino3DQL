@@ -16,13 +16,13 @@ Use Node.js 20 or newer and npm. Allow access to the npm registry for the first 
 npm ci
 npm run build:web
 npm run build:demo
-node --test tests/saved-views.test.mjs
-node tests/OrbitNavigationTests.cjs
+npm test
+npm run test:browser
 ```
 
-The last check needs Google Chrome. For manual testing, serve `docs` over HTTP, for example with `python -m http.server 8000 --directory docs --bind 127.0.0.1`, and open [the local demo](http://127.0.0.1:8000/#demo).
+The browser suite requires Google Chrome. It runs headlessly, uses the local demo and creates its own small textured block model in `dist/`. Run the two build commands first so the suite exercises your current edits. For manual testing, serve `docs` over HTTP, for example with `python -m http.server 8000 --directory docs --bind 127.0.0.1`, and open [the local demo](http://127.0.0.1:8000/#demo).
 
-Edit the shared viewer in `Assets/`, the browser adapter in `demo/`, and the website in `docs/`. The demo uses the tracked `docs/media/village.glb` and `demo/village.json`. The second sample lives at `docs/media/codex_victoria.3dm`. Choose it with `?model=victoria#demo`. The browser loads just the selected file. The Pages build bundles the local 3DM decoder and copies its WebAssembly runtime and license into `docs/preview/rhino/`. Regenerate and commit the viewer bundle and `docs/preview/` with the source changes. GitHub Pages serves `docs/` on main.
+Edit the shared viewer in `Assets/`, the browser adapter in `demo/`, and the website in `docs/`. The demo uses the tracked `docs/media/village.glb` and `demo/village.json`. The second sample lives at `docs/media/codex_victoria.3dm`. Choose it with `?model=victoria#demo`. The browser loads just the selected file. The Pages build bundles the local 3DM decoder and copies its WebAssembly runtime and license into `docs/preview/rhino/`. The web adapter downloads PNG and JPEG from the browser and uses `demo/tiff.js` for uncompressed RGB TIFF. Run `node tests/SiteModels.cjs --keep-exports` to inspect all six demo downloads in `dist/demo-exports/`. Regenerate and commit the viewer bundle and `docs/preview/` with the source changes. GitHub Pages serves `docs/` on main.
 
 ## Windows packaging and testing
 
@@ -40,9 +40,11 @@ For desktop checks, install the WebView2 Runtime and run these commands in a Win
 node tests/selection-grid.cjs
 $version = ([xml](Get-Content QuickLook.Plugin.Metadata.config -Raw)).Metadata.Version
 $pkg = "dist/QuickLook.Plugin.Rhino3DQL_v$version.qlplugin"
-powershell.exe -NoProfile -STA -File tests/ViewerInteractionTests.ps1 -Model dist/qa-selection-grid.3dm -Package $pkg
+powershell.exe -NoProfile -STA -File tests/ViewerInteractionTests.ps1 -Model dist/qa-selection-grid.3dm -Package $pkg -SkipImmersive
 powershell.exe -NoProfile -STA -File tests/SnippetExportTests.ps1 -Model Samples/Rhino-Preview-Demo.3dm -Package $pkg
 ```
+
+Omit `-SkipImmersive` for the additional interactive test that opens a borderless window on the monitor. The [1.0 guide](docs/v1.0.md) explains the new controls and [validation](VALIDATION.md) lists the tested behavior.
 
 Install the resulting `.qlplugin` through QuickLook on Windows. The old `installer/` project is historical. Keep `dist/`, build caches and personal models local.
 
@@ -50,4 +52,4 @@ Install the resulting `.qlplugin` through QuickLook on Windows. The old `install
 
 Review `git status`, commit your changes and push the branch before switching machines. Open the same branch on the next machine or merge its pull request into main. Uncommitted changes and chat history do not travel with the repository.
 
-For a Windows build from another platform, open a pull request or run [Build Windows plugin](https://github.com/alazycomputer/Rhino3DQL/actions/workflows/build.yml) on your pushed branch. Download the workflow artifact and extract the `.qlplugin`. The workflow runs transfer and camera tests. Interactive WebView2 and QuickLook checks require Windows. A build does not publish a release.
+For a Windows build from another platform, open a pull request or run [Build Windows plugin](https://github.com/alazycomputer/Rhino3DQL/actions/workflows/build.yml) on your pushed branch. Download the workflow artifact and extract the `.qlplugin`. The workflow checks file transfer, cameras, measurement, sections and spatial indexing. Interactive WebView2 and QuickLook checks require Windows. A build does not publish a release.

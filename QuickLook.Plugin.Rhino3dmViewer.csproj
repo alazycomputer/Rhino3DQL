@@ -8,6 +8,8 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <Deterministic>true</Deterministic>
+    <!-- Keep the build machine's absolute PDB path out of distributed DLLs. -->
+    <PathMap Condition="'$(Configuration)' == 'Release'">$(MSBuildProjectDirectory)=/_/Rhino3DQL</PathMap>
     <DefaultItemExcludes>$(DefaultItemExcludes);installer\**;dist\**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
@@ -19,6 +21,8 @@
     <Reference Include="QuickLook.Common"><HintPath>lib\QuickLook.Common.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
     <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Web" />
   </ItemGroup>

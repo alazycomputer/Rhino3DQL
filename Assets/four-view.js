@@ -1,147 +1,187 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { locale, t } from './language.js';
 
-// Camera position relative to the target, then the screen's horizontal and vertical axes.
-const planes = [
-  ['top',   [0, 0, 1],  'X', 'Y'],
-  ['front', [0, -1, 0], 'X', 'Z'],
-  ['right', [1, 0, 0],  'Y', 'Z']
-];
-const colors = { X: '#a53129', Y: '#216d41', Z: '#205f9a' };
+const slots = {top:'1 / 1', iso:'1 / 2', front:'2 / 1', right:'2 / 2'};
+const axes = [['X',1,0,0,'#a53129'],['Y',0,1,0,'#216d41'],['Z',0,0,1,'#205f9a']];
 
-function axes(ctx, horizontal, vertical, dpr) {
-  const depth = Object.keys(colors).find(a => a !== horizontal && a !== vertical);
+function drawAxes(ctx, camera, dpr) {
+  const rotation = camera.quaternion.clone().invert();
   ctx.save();
-  ctx.scale(dpr, dpr);
-  ctx.translate(20, ctx.canvas.height / dpr - 19);
-  ctx.font = 'bold 11px "Segoe UI", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (const [axis, x, y] of [[horizontal, 1, 0], [vertical, 0, -1], [depth, 0, 0]]) {
-    ctx.strokeStyle = ctx.fillStyle = colors[axis];
+  ctx.scale(dpr,dpr);
+  ctx.translate(27,ctx.canvas.height/dpr-27);
+  ctx.font='bold 10px Segoe UI';
+  ctx.textAlign='center';
+  ctx.textBaseline='middle';
+  for (const [name,x,y,z,color] of axes) {
+    const v = new THREE.Vector3(x,y,z).applyQuaternion(rotation);
+    ctx.strokeStyle = color;
     ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.lineTo(x * 19, y * 19);
-    ctx.stroke();
-    const tx = x * 26 - (axis === depth ? 6 : 0);
-    const ty = y * 26 + (axis === depth ? 6 : 0);
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = '#e9edeb';
-    ctx.strokeText(axis, tx, ty);
-    ctx.fillText(axis, tx, ty);
+    ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(v.x*16,-v.y*16); ctx.stroke();
+    ctx.strokeStyle='#e9edeb';
+    ctx.strokeText(name, v.x*22, -v.y*22);
+    ctx.fillStyle=color; ctx.fillText(name,v.x*22,-v.y*22);
   }
   ctx.restore();
 }
 
-// Reuse the main WebGL drawing buffer. Call render() just before drawing the main
-// camera so the WebGL canvas is always left showing the active viewport.
-export function createFourView({ container, renderer, drawCamera, invalidate, bounds, maximize }) {
-  const panes = [];
-  let disposed = false;
+export function sizeCamera(camera, aspect) {
+  if (camera.view?.enabled) camera.view.fullWidth = camera.view.width = aspect;
+  if (camera.isPerspectiveCamera) camera.aspect = aspect;
+  else { camera.right = (camera.top-camera.bottom)*aspect/2; camera.left = -camera.right; }
+  camera.updateProjectionMatrix();
+}
 
-  function createPane([name, offset, horizontal, vertical]) {
+// Only the active slot owns a WebGL canvas. Inactive slots retain the full
+// camera and target, even while maximized or when their bitmap is discarded.
+export function createFourView({modeFor,container, viewport, renderer, drawCamera, invalidate, bounds, activate}) {
+  const views = new Map(), panes = [];
+  let active='iso', enabled=false;
+  for (const horizontal of [false,true]) {
+    const divider=document.createElement('div');
+    const prop=horizontal?'--split-y':'--split-x';
+    divider.className='view-divider '+(horizontal?'across':'down');
+    divider.setAttribute('role','separator');
+    divider.setAttribute('aria-orientation',horizontal?'horizontal':'vertical');
+    divider.tabIndex=0;
+    const change=percent=>{
+      const value=THREE.MathUtils.clamp(percent,22,78);
+      container.style.setProperty(prop,value+'%');
+      divider.setAttribute('aria-valuenow',Math.round(value));
+      dirty();
+    };
+    divider.onpointerdown=e=>{divider.setPointerCapture(e.pointerId);e.preventDefault();};
+    divider.onpointermove=e=>{
+      if (!divider.hasPointerCapture(e.pointerId)) return;
+      const box=container.getBoundingClientRect();
+      change(100*(horizontal?(e.clientY-box.top)/box.height:(e.clientX-box.left)/box.width));
+    };
+    divider.ondblclick=()=>change(50);
+    divider.onkeydown=e=>{
+      const by={ArrowLeft:-2,ArrowUp:-2,ArrowRight:2,ArrowDown:2}[e.key];
+      if (!by) return;
+      e.stopPropagation();e.preventDefault();
+      change(Number(divider.getAttribute('aria-valuenow')||50)+by);
+    };
+    container.append(divider);
+  }
+  function initial(slot) {
+    const box = bounds();
+    const size = box.getSize(new THREE.Vector3());
+    const target = box.getCenter(new THREE.Vector3());
+    const aspect = Math.max(1,viewport.clientWidth)/Math.max(1,viewport.clientHeight);
+    const ortho = slot !== 'iso';
+    const distance = 10 + size.length();
+    const height = Math.max(.01,slot==='top'?size.y:size.z,(slot==='right'?size.y:size.x)/aspect)*.545;
+    const camera = ortho ? new THREE.OrthographicCamera(-height*aspect,height*aspect,height,-height,.001,200)
+      : new THREE.PerspectiveCamera(38,aspect,.001,200);
+    const direction = {top:[0,-.0001,1],front:[0,-1,0],right:[1,0,0],iso:[1,-1.3,.9]}[slot];
+    camera.position.set(...direction).normalize().multiplyScalar(distance).add(target);
+    camera.up.set(0,0,1);
+    camera.lookAt(target);
+    return {camera,target,view:slot,ortho,twoPoint:false,savedViewIndex:-1,title:t(ortho?slot:'perspective'),maxDistance:10000};
+  }
+
+  function makePane() {
     const section = document.createElement('section');
-    section.className = 'aux-view ' + name;
     const canvas = document.createElement('canvas');
-    canvas.setAttribute('aria-label', t(name));
     const title = document.createElement('button');
-    title.type = 'button';
-    title.className = 'aux-title';
-    title.textContent = t(name);
-    title.title = locale === 'zh-CN' ? '双击最大化视图' : 'Double-click to maximize viewport';
-    title.ondblclick = () => maximize(name, camera, controls.target);
-    title.onclick = event => { if (!event.detail) maximize(name, camera, controls.target); };
-    section.append(canvas, title);
+    title.className='aux-title';
+    title.title=locale==='zh-CN'?'单击激活，双击最大化':'Click to activate, double-click to maximize';
+    section.append(canvas,title);
     container.append(section);
-
-    const direction = new THREE.Vector3(...offset);
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .001, 200);
-    camera.up.set(0, vertical === 'Y' ? 1 : 0, vertical === 'Z' ? 1 : 0);
-    camera.position.copy(direction).multiplyScalar(20);
-    const controls = new OrbitControls(camera, canvas);
-    controls.enableRotate = false;
-    controls.mouseButtons.LEFT = controls.mouseButtons.RIGHT = THREE.MOUSE.PAN;
-    controls.touches.ONE = THREE.TOUCH.PAN;
-    controls.zoomToCursor = true;
-    controls.minZoom = .02;
-    controls.maxZoom = 2000;
-    const pane = { section, canvas, ctx: canvas.getContext('2d'), camera, controls,
-      direction, horizontal, vertical, dirty: true, fit: true, width: 10, height: 10 };
-    controls.addEventListener('change', () => {
-      if (pane.dirty) return;
-      pane.dirty = true;
-      invalidate();
-    });
+    const pane = {section,canvas,title,ctx:canvas.getContext('2d')};
+    title.onclick = e => activate(pane.slot,'title',e);
+    title.ondblclick = e => activate(pane.slot,'maximize',e);
+    title.oncontextmenu = e => { e.preventDefault(); activate(pane.slot,'menu',e); };
+    // Forward the first gesture to the newly active canvas. Pointer capture
+    // then keeps all subsequent moves and releases on that same surface.
+    canvas.onpointerdown = e => {
+      e.preventDefault();
+      activate(pane.slot,'canvas',e);
+      renderer.domElement.dispatchEvent(new PointerEvent('pointerdown',e));
+    };
+    canvas.addEventListener('wheel',e=>{
+      e.preventDefault();
+      activate(pane.slot,'canvas',e);
+      renderer.domElement.dispatchEvent(new WheelEvent('wheel',e));
+    },{passive:false});
+    canvas.oncontextmenu=e=>e.preventDefault();
     return pane;
   }
-
-  function setEnabled(enabled) {
-    if (disposed || Boolean(panes.length) === enabled) return;
-    if (enabled) {
-      for (const plane of planes) panes.push(createPane(plane));
-    } else {
-      for (const pane of panes) {
-        pane.controls.dispose();
-        pane.canvas.width = pane.canvas.height = 0;
-        pane.section.remove();
-      }
-      panes.length = 0;
+  function position() {
+    viewport.dataset.slot=active;
+    viewport.style.gridArea=enabled && !document.body.classList.contains('immersive') ? slots[active] : '';
+    if (!enabled) return;
+    let i=0;
+    for (const slot of Object.keys(slots)) {
+      if (slot===active) continue;
+      if (!views.has(slot)) views.set(slot,initial(slot));
+      const pane = panes[i] ?? (panes[i]=makePane());
+      i++;
+      pane.slot=slot;
+      pane.section.className='aux-view '+slot;
+      pane.section.style.gridArea=slots[slot];
+      pane.title.textContent=views.get(slot).title;
+      pane.canvas.setAttribute('aria-label',pane.title.textContent);
+      pane.dirty=true;
     }
     invalidate();
   }
-
+  function setEnabled(value,slot=active) {
+    active=slot;
+    enabled=value;
+    container.classList.toggle('four',value);
+    if (!value) for (const pane of panes.splice(0)) {
+      pane.section.remove();
+      pane.canvas.width=pane.canvas.height=0;
+    }
+    position();
+  }
+  function swap(slot, saved) {
+    views.set(active,saved);
+    const next=views.get(slot) ?? initial(slot);
+    views.delete(slot);
+    active=slot;
+    position();
+    return next;
+  }
   function dirty() {
-    if (!panes.length) return;
-    for (const pane of panes) pane.dirty = true;
+    for (const pane of panes) pane.dirty=true;
     invalidate();
   }
-
-  function fit() {
-    for (const pane of panes) pane.fit = true;
-    dirty();
-  }
-
   function render() {
-    const source = renderer.domElement;
-    if (!panes.length || !source.width || !source.height) return;
-    const aspect = source.width / source.height;
-    let box;
+    const source=renderer.domElement;
+    const main=renderer.getSize(new THREE.Vector2());
+    let w=main.x,h=main.y;
+    if (!source.width || !source.height) return;
+    try {
     for (const pane of panes) {
-      const { section, canvas, camera, controls, horizontal, vertical, ctx } = pane;
-      if (!pane.dirty && canvas.width === source.width && canvas.height === source.height) continue;
-      if (!section.clientWidth || !section.clientHeight) continue;
-      if (pane.fit) {
-        box ??= bounds();
-        if (!box.isEmpty()) {
-          const size = box.getSize(new THREE.Vector3());
-          pane.width = size[horizontal.toLowerCase()];
-          pane.height = size[vertical.toLowerCase()];
-          box.getCenter(controls.target);
-          camera.position.copy(controls.target).addScaledVector(pane.direction, 10 + size.length());
-          camera.far = Math.max(200, 20 + 3 * size.length());
-          camera.zoom = 1;
-          controls.update();
-          pane.fit = false;
-        }
-      }
-      camera.top = Math.max(.01, pane.height / 2, pane.width / (2 * aspect)) * 1.09;
-      camera.bottom = -camera.top;
-      camera.right = camera.top * aspect;
-      camera.left = -camera.right;
-      camera.updateProjectionMatrix();
-      drawCamera(camera);
-      if (canvas.width !== source.width) canvas.width = source.width;
-      if (canvas.height !== source.height) canvas.height = source.height;
-      ctx.globalCompositeOperation = 'copy';
-      ctx.drawImage(source, 0, 0);
-      ctx.globalCompositeOperation = 'source-over';
-      axes(ctx, horizontal, vertical, renderer.getPixelRatio());
-      pane.dirty = false;
+      const {canvas,ctx,slot,section}=pane;
+      const {camera,target}=views.get(slot);
+      const width=section.clientWidth,height=section.clientHeight;
+      if (!width || !height) continue;
+      if (!pane.dirty && pane.width===width && pane.height===height && pane.dpr===renderer.getPixelRatio()) continue;
+      pane.width=width; pane.height=height; pane.dpr=renderer.getPixelRatio();
+      // Unequal splits need their own aspect ratio. Avoid reallocating buffers
+      // for the one-pixel rounding difference of an evenly split grid.
+      if (Math.abs(w-width)>1 || Math.abs(h-height)>1) renderer.setSize(w=width,h=height,false);
+      section.dataset.mode=modeFor(slot);
+      sizeCamera(camera,width/height);
+      drawCamera(camera,slot,target);
+      if (canvas.width!==source.width) canvas.width=source.width;
+      if (canvas.height!==source.height) canvas.height=source.height;
+      ctx.globalCompositeOperation='copy';
+      ctx.drawImage(source,0,0);
+      ctx.globalCompositeOperation='source-over';
+      drawAxes(ctx,camera,renderer.getPixelRatio());
+      pane.dirty=false;
+    }
+    } finally {
+      if (w!==main.x || h!==main.y) renderer.setSize(main.x,main.y,false);
     }
   }
-
-  return { setEnabled, dirty, fit, render, dispose() { setEnabled(false); disposed = true; } };
+  function reset() { active='iso'; views.clear(); setEnabled(false); }
+  return {setEnabled,position,swap,dirty,render,reset,dispose:reset,
+    hasLayout:()=>views.size>0,view:slot=>views.get(slot)?.view||slot,label:slot=>views.get(slot)?.title};
 }

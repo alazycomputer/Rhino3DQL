@@ -23,7 +23,6 @@ export function wireSnippetExport(renderer, viewport, state, renderScene) {
   if (!host && !demo) return;
   const dialog = $('snippetDialog'), format = $('snippetFormat'), scale = $('snippetScale');
   const save = $('saveSnippet'), status = $('snippetStatus');
-  if (demo) format.querySelector('[value=tiff]').remove();
   const gl = renderer.getContext();
   const maxSide = Math.min(8192, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), renderer.capabilities.maxTextureSize);
   let pending = null;

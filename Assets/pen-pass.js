@@ -13,7 +13,7 @@ export class PenPass {
     this.material = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false,
       uniforms: {
-        normals: {value:this.target.texture}, depths: {value:this.target.depthTexture},
+        technical:{value:false}, normals: {value:this.target.texture}, depths: {value:this.target.depthTexture},
         texel: {value:new THREE.Vector2()}, radius: {value:1}, supersampled: {value:false}, nearFar: {value:new THREE.Vector2()}, parallel: {value:false}
       },
       vertexShader: `varying vec2 vUv;
@@ -22,7 +22,7 @@ export class PenPass {
         uniform sampler2D normals, depths;
         uniform vec2 texel, nearFar;
         uniform float radius;
-        uniform bool parallel, supersampled;
+        uniform bool parallel, supersampled, technical;
         float distanceAt(vec2 uv) {
           float z = texture2D(depths, uv).r;
           return parallel ? mix(nearFar.x,nearFar.y,z)
@@ -56,7 +56,8 @@ export class PenPass {
             edge = .25*(ink(vUv-d) + ink(vUv+d) +
                         ink(vUv+vec2(d.x,-d.y)) + ink(vUv+vec2(-d.x,d.y)));
           } else edge = ink(vUv);
-          gl_FragColor = vec4(mix(vec3(.977,.969,.947),vec3(.16,.17,.18),edge),1.);
+          gl_FragColor = technical?vec4(mix(vec3(1.),vec3(.07,.12,.17),edge),1.):
+            vec4(mix(vec3(.977,.969,.947),vec3(.16,.17,.18),edge),1.);
         }`
     });
     this.scene = new THREE.Scene();
@@ -66,17 +67,18 @@ export class PenPass {
     this.camera = new THREE.Camera();
   }
 
-  render(renderer, scene, camera, weight) {
+  render(renderer, scene, camera, weight, smooth=true, technical=false) {
     renderer.getDrawingBufferSize(this.size);
     const {x:w,y:h} = this.size;
     // Resolve four subpixels per display pixel on standard-DPI viewports.
     // High-DPI already supplies more samples. Bound the extra GPU allocation.
     const dpr = renderer.getPixelRatio();
     const limit = renderer.capabilities.maxTextureSize;
-    const scale = dpr < 1.5 && 4*w*h <= 8388608 && 2*Math.max(w,h) <= limit ? 2 : 1;
+    const scale = smooth && dpr < 1.5 && 4*w*h <= 8388608 && 2*Math.max(w,h) <= limit ? 2 : 1;
     this.target.setSize(scale*w,scale*h);
     const u = this.material.uniforms;
     u.texel.value.set(1/(scale*w),1/(scale*h));
+    u.technical.value=technical;
     u.radius.value = .5 * weight * dpr * scale;
     u.supersampled.value = scale === 2;
     u.nearFar.value.set(camera.near,camera.far);

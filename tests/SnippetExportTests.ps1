@@ -88,6 +88,16 @@ try {
     $jpegHigh=Export 'jpg' '2' 95
     if ((Get-Item -LiteralPath $jpegHigh).Length -le (Get-Item -LiteralPath $jpegLow).Length){throw 'JPEG quality did not change encoding'}
     [void](Evaluate "el('closeSnippet').click();set('displayMode','pen')")
+    $captures = @{}
+    foreach ($mode in @('technical','wire','artistic','xray','arctic')) {
+        [void](Evaluate "set('displayMode','$mode')")
+        $file=Export 'png' '1' 92
+        $hash=(Get-FileHash -LiteralPath $file).Hash
+        if ($captures.ContainsKey($hash)) { throw "Identical frames in $mode and $($captures[$hash])" }
+        $captures[$hash]=$mode
+    }
+    Write-Host "PASS distinct Technical, Wireframe, Artistic, X-Ray and Arctic images."
+    [void](Evaluate "set('displayMode','pen')")
     $pen=Export 'png' '2' 92
     $small=Export 'png' '0.5' 92
     $large=Export 'png' '3' 92

@@ -4,29 +4,33 @@ import { installIcons, icon } from './tool-icons.js';
 import { wireCommandLine } from './command-line.js';
 
 const $ = id => document.getElementById(id);
-const modes = {wire:'wire',shaded:'shaded',original:'rendered',ghosted:'ghosted',pen:'pen',concept:'concept',arctic:'arctic',flat:'materialColors',clay:'clay',color:'objectColors'};
+const modes = {technical:'technical',xray:'xray',artistic:'artistic',wire:'wire',shaded:'shaded',original:'rendered',ghosted:'ghosted',pen:'pen',concept:'concept',arctic:'arctic',flat:'materialColors',clay:'clay',color:'objectColors'};
 const views = ['iso','top','front','right','left','back','bottom'];
 const tools = {
-  standard:'pan orbit zoomIn zoomOut fit zoomSelected | four views | hide showAll isolate section | layers properties sun',
-  setView:'iso top front right left back bottom | projection views | fit zoomSelected',
-  display:Object.keys(modes).join(' ') + ' | grid section',
-  select:'pointer clear objects properties | zoomSelected isolate hide showAll',
+  standard:'pan orbit zoomIn zoomOut zoomWindow zoomTarget fit zoomSelected | undoView redoView | four views | hide showAll isolate section | layers properties sun',
+  setView:'iso top front right left back bottom | projection twoPoint views | zoomWindow zoomTarget fit zoomSelected | undoView redoView',
+  display:Object.keys(modes).join(' ') + ' | displaySettings syncModes grid section',
+  select:'pointer selectAll clear invert similar byType byLayer | objects properties | zoomSelected isolate hide showAll',
+  analyze:'distance angle dimensions clearMeasure | zoomSelected properties | section',
   layout:'four single | top iso front right | fit projection views',
   visibility:'hide showAll isolate restore | section grid layers objects',
-  render:'original concept arctic pen | sun views | snippet immersive'
+  render:'original concept arctic pen technical xray artistic | displaySettings sun views | snippet immersive'
 };
-const panelNames = {layers:'layers',objects:'objects',properties:'properties',views:'namedViews',sun:'sun'};
+const panelNames = {displaySettings:'displaySettings',layers:'layers',objects:'objects',properties:'properties',views:'namedViews',sun:'sun'};
 const capitalize = s => s[0].toUpperCase() + s.slice(1);
 
-export function createWorkspace({state, chooseView, applyMode, panel, setTool, zoom, fit, zoomSelected, hide, clear, projection, layout}) {
+export function createWorkspace({state, chooseView, applyMode, panel, setTool, zoom, fit, zoomSelected,
+  zoomWindow, zoomTarget, undoView, redoView, twoPoint, hide, clear, projection, layout, extra}) {
   installIcons();
   for (const el of document.querySelectorAll('[data-icon]')) {
     el.prepend(icon(el.dataset.icon));
     if (el.title && el.matches('button')) el.setAttribute('aria-label',el.title);
   }
   const callbacks = {
+    ...extra,
     pointer:()=>setTool('pointer'), pan:()=>setTool('pan'), orbit:()=>setTool('orbit'),
     zoomIn:()=>zoom(1.35),zoomOut:()=>zoom(1/1.35),fit,zoomSelected,hide,clear,projection,
+    zoomWindow,zoomTarget,undoView,redoView,twoPoint,
     four:()=>layout(true),single:()=>layout(false)
   };
   const buttonMap = {
@@ -42,13 +46,14 @@ export function createWorkspace({state, chooseView, applyMode, panel, setTool, z
   }
   const labels = {four:'fourView',single:'singleView',projection:'projectionTip',restore:'restoreTip',snippet:'saveImage',
     showAll:'showAllTip',section:'sectionTip',grid:'gridTip',isolate:'isolateTip',fit:'fitTip'};
-  const names = {four:'4View',single:'MaxViewport',orbit:'RotateView',fit:'ZoomExtents',showAll:'Show',
+  const names = {distance:'Distance',angle:'Angle',dimensions:'BoundingBox',clearMeasure:'ClearMeasurements',similar:'SelSimilar',byLayer:'SelLayer',byType:'SelType',selectAll:'SelAll',invert:'Invert',four:'4View',single:'MaxViewport',orbit:'RotateView',fit:'ZoomExtents',showAll:'Show',twoPoint:'TwoPointPerspective',
     restore:'RestoreVisibility',clear:'SelNone',snippet:'ViewCaptureToFile',section:'ClippingPlane',immersive:'FullScreen',pointer:'Select'};
-  const aliases = {fit:['ZE'],zoomSelected:['ZS'],four:['4Viewports'],clear:['SelNone'],snippet:['SaveImage'],showAll:['ShowAll']};
+  const aliases = {distance:['Dist'],dimensions:['Dimensions'],fit:['ZE'],zoomSelected:['ZS'],zoomWindow:['Z','Zoom','ZW'],zoomTarget:['ZT'],twoPoint:['TwoPoint'],
+    four:['4Viewports'],clear:['SelNone'],snippet:['SaveImage'],showAll:['ShowAll']};
   for (const [id,button] of Object.entries(buttonMap)) callbacks[id] = () => $(button).click();
   for (const [key,run] of Object.entries(callbacks)) {
     register(key,names[key] || capitalize(key), labels[key] || key, ()=>{
-      if (['hide','zoomSelected','isolate'].includes(key) && !state.selected) return log(t('selectFirst'));
+      if (['hide','zoomSelected','isolate','byType','similar'].includes(key) && !state.selected) return log(t('selectFirst'));
       run();
     },aliases[key]);
   }
@@ -138,25 +143,80 @@ export function createWorkspace({state, chooseView, applyMode, panel, setTool, z
     }
   });
   populate($('palette'),'pointer pan orbit fit | top iso front right left back bottom projection | wire shaded original ghosted concept pen arctic clay flat color | grid section');
-  const set = document.createElement('details');
-  const heading = document.createElement('summary');
-  heading.textContent=t('setView');
-  set.append(heading,...views.map(key=>button(key,true)));
-  $('menuViews').append(set);
+  const menu = $('viewMenu');
+  const popup = menu.querySelector('.view-commands');
+  const restore = button('four',true);
+  restore.lastChild.textContent = restore.title = t('restoreViewports');
+  restore.setAttribute('aria-label', restore.title);
+  $('menuLayout').append(button('single',true),restore);
+  $('menuViews').append(...views.map(key=>button(key,true)),button('views',true));
   for (const key of Object.keys(modes)) $('menuModes').append(button(key,true));
+  const shortcuts = { undoView:'Home',redoView:'End',zoomWindow:'Z',zoomTarget:'ZT',fit:'ZE',zoomSelected:'ZS' };
+  for (const key of ['undoView','redoView','zoomWindow','zoomTarget','fit','zoomSelected']) {
+    const item = button(key,true);
+    if (key==='fit') item.lastChild.textContent=t('fit');
+    if (shortcuts[key]) {
+      const suffix = document.createElement('span');
+      suffix.textContent = shortcuts[key];
+      item.append(suffix);
+    }
+    $('menuNavigate').append(item);
+  }
+  $('menuNavigate').append(button('syncModes',true),button('displaySettings',true));
+  // Position against the window so a short or narrow pane does not clip the menu.
+  function positionMenu() {
+    if (!menu.open) return;
+    const r = menu.querySelector('summary').getBoundingClientRect();
+    const below = innerHeight - r.bottom - 5;
+    const above = r.top - 5;
+    const up = below < 330 && above > below;
+    popup.style.maxHeight = Math.max(1,up ? above : below)+'px';
+    popup.style.left = Math.max(4,Math.min(r.left,innerWidth-popup.offsetWidth-4))+'px';
+    popup.style.top = up ? 'auto' : (r.bottom+1)+'px';
+    popup.style.bottom = up ? (innerHeight-r.top+1)+'px' : 'auto';
+  }
+  // Position before the next pointer event. A delayed toggle notification
+  // can leave the old popup on top of a newly activated viewport title.
+  new MutationObserver(()=>{
+    if (menu.open) {
+      positionMenu();
+      popup.scrollTop = 0;
+    } else {
+      $('menuViews').open = $('menuModes').open = false;
+    }
+  }).observe(menu,{attributes:true,attributeFilter:['open']});
+  new ResizeObserver(positionMenu).observe($('viewport'));
+  window.addEventListener('resize',positionMenu);
+  popup.addEventListener('click',e=>{
+    if (e.target.closest('button')) menu.open=false;
+  });
+  menu.addEventListener('keydown',e=>{
+    if (!menu.open || !['ArrowDown','ArrowUp','Home','End'].includes(e.key)) return;
+    e.preventDefault();
+    const items = Array.from(popup.querySelectorAll('summary,button:enabled')).filter(el=>el.getClientRects().length);
+    const i = items.indexOf(document.activeElement);
+    const next = {Home:0,End:items.length-1,ArrowDown:i+1,ArrowUp:i<0?-1:i-1}[e.key];
+    items[(next+items.length)%items.length]?.focus();
+  });
   function sync() {
-    const pressed = {four:state.four,single:!state.four,section:state.section,grid:state.grid,isolate:state.isolated,
+    const pressed = {distance:state.tool==='distance',angle:state.tool==='angle',dimensions:state.tool==='dimensions',four:state.four,single:!state.four,section:state.section,grid:state.grid,isolate:state.isolated,
+      zoomWindow:state.tool==='zoomWindow',zoomTarget:state.tool==='zoomTarget',twoPoint:state.twoPoint,
       projection:state.ortho,pan:state.tool==='pan',orbit:state.tool==='orbit',pointer:state.tool==='pointer'};
     for (const b of document.querySelectorAll('[data-tool]')) {
       const key = b.dataset.tool;
       const on = key in modes ? key===state.mode : views.includes(key) ? key===state.view : pressed[key];
       if (on!==undefined) b.setAttribute('aria-pressed',!!on);
-      if (['isolate','zoomSelected','hide','clear'].includes(key)) b.disabled = !state.selected;
+      if (['isolate','zoomSelected','hide','clear','similar','byType'].includes(key)) b.disabled = !state.selected;
+      if (key==='undoView') b.disabled=!state.canUndoView;
+      if (key==='redoView') b.disabled=!state.canRedoView;
       if (key==='snippet') b.disabled=$('openSnippet').disabled;
     }
     $('fourView').setAttribute('aria-pressed',!!state.four);
     $('singleView').setAttribute('aria-pressed',!state.four);
     $('modeIcon').querySelector('use').setAttribute('href','#icon-'+state.mode);
+    $('menuModes').querySelector('summary use').setAttribute('href','#icon-'+state.mode);
+    $('menuLayout').querySelector('[data-tool=single]').hidden=!state.four;
+    restore.hidden=!!state.four;
     for (const id of ['sectionToggle','grid','isolate']) $(id).setAttribute('aria-pressed',$(id).classList.contains('active'));
   }
   page('standard');

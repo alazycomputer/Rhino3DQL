@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Rhino3DQL — Preview Rhino files in Windows File Explorer</title>
-  <meta name="description" content="Press Space to preview Rhino .3dm models offline with QuickLook for Windows. Inspect layers, compare display modes and save views as PNG, JPEG or TIFF.">
-  <meta property="og:title" content="Rhino3DQL for Windows">
-  <meta property="og:description" content="Explore the Japanese Village and Victoria Memorial in Rhino3DQL. Orbit, inspect layers and change display modes in your browser.">
+  <meta name="description" content="Press Space in Windows File Explorer to preview Rhino .3dm models with QuickLook. Compare four views, measure details, cut sections and export images.">
+  <meta property="og:title" content="Rhino3DQL 1.0 for Windows">
+  <meta property="og:description" content="Explore the Japanese Village and Victoria Memorial in Rhino3DQL. Try 13 display modes, section cuts and measurements in your browser.">
   <meta property="og:image" content="https://alazycomputer.github.io/Rhino3DQL/media/hero-rendered.png">
   <link rel="icon" href="media/rhino3dql-mark.png">
   <link rel="preload" as="font" href="media/dm-sans-latin-wght-normal.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css?v=models-2">
-  <script src="site.js?v=models-2" defer></script>
+  <link rel="stylesheet" href="site.css?v=1.0.0">
+  <script src="site.js?v=1.0.0" defer></script>
 </head>
 <body>
   <a class="skip" href="#overview">Skip to content</a>
@@ -42,13 +42,14 @@
           QuickLook for Windows
         </div>
         <h1 id="headline">Rhino models.<br>One keystroke.</h1>
-        <p>Select a <strong>.3dm</strong> file in File Explorer and press <kbd>Space</kbd> to explore it in 3D. Rhino3DQL runs offline without opening Rhino.</p>
+        <p>Select a <strong>.3dm</strong> file in File Explorer and press <kbd>Space</kbd> to explore it in 3D. Inspect layers, cut sections and measure details without opening Rhino.</p>
         <div class="actions">
-          <a class="cta" href="#install">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v0.3.1 Beta
+          <a class="cta" href="https://github.com/alazycomputer/Rhino3DQL/releases/download/v1.0.0/QuickLook.Plugin.Rhino3DQL_v1.0.0.qlplugin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v1.0.0
           </a>
           <a class="guide" href="#demo">Try it in 3D <span aria-hidden="true">↓</span></a>
         </div>
+        <div class="intro-links"><span>Stable release</span><a href="#install">How to install</a><a href="https://github.com/alazycomputer/Rhino3DQL/releases/tag/v1.0.0">Release notes</a></div>
       </div>
       <div class="comparison">
         <img src="media/hero-rendered.png" alt="Japanese village with timber houses, trees and a red gate in Rendered mode" width="1678" height="1252" fetchpriority="high">
@@ -64,7 +65,7 @@
     <section class="wrap village" id="demo" aria-labelledby="demo-title">
       <div class="demo-heading">
         <h2 id="demo-title">Explore in 3D</h2>
-        <a id="open-demo" href="preview/index.html?v=models-2&amp;model=village" target="_blank" rel="noopener">Open in new tab <span aria-hidden="true">↗</span></a>
+        <a id="open-demo" href="preview/index.html?v=1.0.0&amp;model=village" target="_blank" rel="noopener">Open in new tab <span aria-hidden="true">↗</span></a>
       </div>
       <div class="demo-tools">
         <div class="model-picker" role="group" aria-label="Choose a 3D model">
@@ -94,62 +95,81 @@
         </div>
       </div>
       <div class="demo-caption">
-        <p>Try <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + right-drag on a detail to orbit around that point.</p>
+        <p id="model-tip">Double-click a viewport title for four views. Try <strong>Analyze</strong> to measure a roof or <strong>Clip</strong> to look inside.</p>
         <a href="#features">Skip to features ↓</a>
       </div>
       <p id="model-credit" hidden>Approximate model · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · Aerial reference from Esri World Imagery and imagery providers.</p>
     </section>
     <section class="wrap tour" id="features" aria-labelledby="features-title">
-      <h2 id="features-title">Inside the v0.3.1 Beta</h2>
+      <h2 id="features-title">Inside Rhino3DQL 1.0</h2>
       <div class="showcase">
         <button class="screen" aria-label="Enlarge the current preview" aria-haspopup="dialog">
-          <img id="preview" src="screenshots/four-view.png" alt="Top, Perspective, Front and Right viewports in the dark workspace" loading="lazy">
+          <img id="preview" src="media/v1-viewports.png" alt="Japanese Village in four viewports with separate display modes" width="1300" height="800" loading="lazy">
           <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></span>
         </button>
         <div class="topics">
-          <details open name="tour" data-shot="four-view" data-alt="Top, Perspective, Front and Right viewports in the dark workspace">
-            <summary>Four views, one model</summary>
-            <p>Compare a plan, two elevations and the active camera side by side. Pan or zoom each view independently. Double-click a viewport title to enlarge it.</p>
+          <details open name="tour" data-shot="viewports" data-alt="Japanese Village in four viewports with separate display modes">
+            <summary>Four independent viewports</summary>
+            <p>Double-click a viewport title to compare a plan, two elevations and a perspective. Drag the dividers to resize views. Each keeps its camera, display mode and view history.</p>
             <div class="choices" aria-label="Viewport examples" role="group">
-              <button aria-pressed="true" data-shot="four-view" data-alt="Four views of the village in the dark workspace">Four views</button>
-              <button aria-pressed="false" data-shot="rendered-overview" data-alt="Aerial view of the village in the light workspace">Single view</button>
+              <button aria-pressed="true" data-shot="viewports" data-alt="Japanese Village in four viewports with separate display modes">Four views</button>
+              <button aria-pressed="false" data-shot="named" data-alt="Victoria Memorial estate with the Named views panel open">Named views</button>
+              <button aria-pressed="false" data-shot="hall" data-alt="A saved close-up of Victoria Memorial Hall">Saved camera</button>
             </div>
           </details>
-          <details name="tour" data-shot="concept" data-alt="Fine outlines over softly shaded houses in Concept mode">
-            <summary>Ten display modes</summary>
-            <p>Use Concept for fine edges over muted colors and shadows. Switch to Pen to adjust line weight, or use Wireframe to inspect the mesh.</p>
-            <div class="choices" aria-label="Display mode examples" role="group">
-              <button aria-pressed="true" data-shot="concept" data-alt="Fine outlines over softly shaded houses in Concept mode">Concept</button>
-              <button aria-pressed="false" data-shot="pen" data-alt="Pen linework with the line weight slider">Pen</button>
+          <details name="tour" data-shot="technical" data-alt="Village linework in Technical mode">
+            <summary>13 display modes</summary>
+            <p>Compare the same camera in every mode. Try Technical for dashed hidden edges, Pen for precise line weights or X-Ray to see through walls.</p>
+            <div class="mode-picker">
+              <button aria-label="Previous display mode" data-step="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+              <select id="mode-example" aria-label="Display mode example">
+                <option value="original">Rendered</option>
+                <option value="flat">Material colors</option>
+                <option value="shaded">Shaded</option>
+                <option value="wire">Wireframe</option>
+                <option value="ghosted">Ghosted</option>
+                <option value="pen">Pen</option>
+                <option value="concept">Concept</option>
+                <option value="arctic">Arctic</option>
+                <option value="technical" selected>Technical</option>
+                <option value="xray">X-Ray</option>
+                <option value="artistic">Artistic</option>
+                <option value="clay">Clay</option>
+                <option value="color">Object colors</option>
+              </select>
+              <button aria-label="Next display mode" data-step="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
             </div>
           </details>
-          <details name="tour" data-shot="properties" data-alt="Properties of a selected object in the village">
-            <summary>Layers, properties and saved views</summary>
-            <p>Filter visible layers, lock objects against selection, or press <kbd>F3</kbd> to inspect a selected object. Open Named Views to recall a saved camera.</p>
+          <details name="tour" data-shot="clip" data-alt="Section through the village showing cut edges and closed mesh fills">
+            <summary>Sections and cut edges</summary>
+            <p>Use up to six planes or a section box to look inside. Drag a cut, fill closed meshes or clip just the active view to compare an interior with its exterior.</p>
+          </details>
+          <details name="tour" data-shot="distance" data-alt="Distance measurement between points on the village model">
+            <summary>Distances, angles and dimensions</summary>
+            <p>Open Analyze to snap to a point, measure a distance or check an angle. Pick an object to see its bounding box. Measurements are approximate and use the preview geometry.</p>
+            <div class="choices" aria-label="Measurement examples" role="group">
+              <button aria-pressed="true" data-shot="distance" data-alt="Distance measurement between points on the village model">Distance</button>
+              <button aria-pressed="false" data-shot="box" data-alt="Measured bounding box dimensions on a village object">Bounding box</button>
+            </div>
+          </details>
+          <details name="tour" data-shot="layers" data-alt="The layer menu beside selected timber framing">
+            <summary>Selection, layers and properties</summary>
+            <p>Drag left to right to enclose objects or right to left to select everything you cross. Isolate the selection, save a layer state for this session or press <kbd>F3</kbd> to inspect properties.</p>
             <div class="choices" aria-label="Panel examples" role="group">
-              <button aria-pressed="true" data-shot="properties" data-alt="Properties of a selected object in the village">Properties</button>
-              <button aria-pressed="false" data-shot="dark" data-alt="Layer visibility and selection locks in the dark workspace">Layers</button>
-              <button aria-pressed="false" data-shot="named" data-alt="Saved cameras in the Named Views panel">Named views</button>
+              <button aria-pressed="true" data-shot="layers" data-alt="The layer menu beside selected timber framing">Layers</button>
+              <button aria-pressed="false" data-shot="properties" data-alt="Properties for the selected timber objects">Properties</button>
             </div>
           </details>
-          <details name="tour" data-shot="sun" data-alt="Sun direction dial and altitude slider beside a rendered house">
-            <summary>Sun and shadows</summary>
-            <p>Drag the sun around the compass to change its direction. Lower the altitude to see longer shadows across the village.</p>
+          <details name="tour" data-shot="sun" data-alt="The sun compass and altitude control beside the village">
+            <summary>Light, shadows and textures</summary>
+            <p>Drag the sun around the compass. Adjust exposure, ambient occlusion and shadow softness in Display settings. Victoria Memorial shows how embedded aerial imagery sits on the terrain.</p>
           </details>
-          <details name="tour" data-shot="clipping" data-alt="A cut through a village house">
-            <summary>Clipping and isolation</summary>
-            <p>Slide a section plane along X, Y or Z to look inside. Select an object and press <kbd>I</kbd> to inspect it on its own.</p>
-            <div class="choices" aria-label="Inspection examples" role="group">
-              <button aria-pressed="true" data-shot="clipping" data-alt="A section through the village">Clip</button>
-              <button aria-pressed="false" data-shot="isolation" data-alt="A single object isolated in the viewport">Isolate</button>
-            </div>
-          </details>
-          <details name="tour" data-shot="immersive" data-alt="Immersive view without toolbars">
-            <summary>Immersive view and export</summary>
-            <p>Fill the screen with your model. In QuickLook, press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> to save a PNG, JPEG or TIFF beside the model at up to 3× the viewport resolution.</p>
+          <details name="tour" data-shot="immersive" data-alt="Victoria Memorial Hall in full-screen immersive view">
+            <summary>Immersive view and image export</summary>
+            <p>Hide the workspace and explore the model full screen. Press <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> to save the main viewport as PNG, JPEG or TIFF at up to 3× its resolution.</p>
             <div class="choices" aria-label="Capture examples" role="group">
-              <button aria-pressed="true" data-shot="immersive" data-alt="Immersive view without toolbars">Immersive</button>
-              <button aria-pressed="false" data-shot="save" data-alt="Image format, resolution and quality options in QuickLook">Save image</button>
+              <button aria-pressed="true" data-shot="immersive" data-alt="Victoria Memorial Hall in full-screen immersive view">Immersive</button>
+              <button aria-pressed="false" data-shot="export" data-alt="Image format and resolution controls for the village preview">Save image</button>
             </div>
           </details>
         </div>
@@ -158,19 +178,19 @@
     <section id="install" aria-labelledby="install-title">
       <div class="wrap setup">
         <div>
-          <h2 id="install-title">Install Rhino3DQL</h2>
+          <h2 id="install-title">Install Rhino3DQL 1.0</h2>
           <p>For Windows 10 and 11. Get QuickLook from the <a href="https://apps.microsoft.com/detail/9nv4bs3l1h4s">Microsoft Store</a> or <a href="https://github.com/QL-Win/QuickLook/releases/latest">GitHub</a>.</p>
-          <a class="cta" href="https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.1/QuickLook.Plugin.Rhino3DQL_v0.3.1.qlplugin">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download .qlplugin
+          <a class="cta" href="https://github.com/alazycomputer/Rhino3DQL/releases/download/v1.0.0/QuickLook.Plugin.Rhino3DQL_v1.0.0.qlplugin">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v1.0.0 .qlplugin
           </a>
           <div class="versions">
-            <a href="https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.3.1">v0.3.1 Beta release notes</a>
-            <a href="https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.2.6">Get v0.2.6 Stable</a>
+            <a href="https://github.com/alazycomputer/Rhino3DQL/releases/tag/v1.0.0">v1.0.0 release notes</a>
+            <a href="https://github.com/alazycomputer/Rhino3DQL/releases">Previous versions</a>
           </div>
         </div>
         <ol>
           <li>Start QuickLook. In File Explorer, select the downloaded <strong>.qlplugin</strong> file and press <kbd>Space</kbd>.</li>
-          <li>Choose <strong>Install</strong>, then quit and restart QuickLook.</li>
+          <li>Choose <strong>Install</strong>. If prompted, confirm replacement of the older plugin. Quit and restart QuickLook.</li>
           <li>Select a <strong>.3dm</strong> file and press <kbd>Space</kbd> to preview it. <a href="https://github.com/alazycomputer/Rhino3DQL/raw/refs/heads/main/Samples/Rhino-Preview-Demo.3dm">Try the sample model</a>.</li>
         </ol>
       </div>
@@ -179,7 +199,13 @@
       <h2 id="faq-title">Frequently asked questions</h2>
       <div>
         <details><summary>How does the web demo differ from QuickLook?</summary>
-          <p>The Japanese Village preview uses compressed geometry. Victoria Memorial loads a .3dm file directly in your browser. The demo needs WebGL 2 and WebAssembly and saves PNG or JPEG images. The Windows plugin opens local .3dm files offline and also supports TIFF export.</p>
+          <p>Both samples use the 1.0 viewer. Japanese Village loads compressed display geometry. Victoria Memorial opens the public .3dm file with its saved views and textures. Your browser needs WebGL 2 and WebAssembly and downloads exported images. QuickLook opens your own files offline and saves images beside the source model.</p>
+        </details>
+        <details><summary>How do I check for updates?</summary>
+          <p>In QuickLook, use <strong>Check for updates</strong> beside the version number. <strong>Plugin update available</strong> opens the newer stable release on GitHub. The plugin checks automatically unless you turn this off in Display settings. Only release information is requested. Your model stays on your computer.</p>
+        </details>
+        <details><summary>How do I orbit around a detail?</summary>
+          <p>In Perspective, hold <kbd>Ctrl</kbd> + <kbd>Shift</kbd> and right-drag over the detail. Double-click an object to frame it. Use <kbd>Home</kbd> and <kbd>End</kbd> to retrace your views. Try two-point perspective to keep vertical lines upright.</p>
         </details>
         <details><summary>Can I use the previous mouse controls?</summary>
           <p>Click <strong>Rhino</strong> in the status bar to switch to Classic. Left-drag to orbit and right-drag to pan. Click <strong>Classic</strong> to switch back.</p>
@@ -191,10 +217,10 @@
           <p>Rhino3DQL reads the model locally. Changing visibility or lighting only affects the preview. Save image creates a separate file with the model name and a timestamp.</p>
         </details>
         <details><summary>Why are some surfaces missing?</summary>
-          <p>Rhino3DQL uses the display meshes saved with Brep faces and extrusions. Open the model in Rhino, switch to Shaded or Rendered, wait for the surfaces to appear, then save with render meshes included. Avoid SaveSmall.</p>
+          <p>Brep faces and extrusions need saved display meshes for shading. When a mesh is missing, the preview can sometimes show approximate edges. Open the model in Rhino, switch to Shaded or Rendered, wait for the surfaces to appear, then save with render meshes included. Avoid SaveSmall.</p>
         </details>
         <details><summary>Which files can I preview?</summary>
-          <p>The input limit is 512 MiB. Testing includes Rhino 5–8 samples and a Rhino 9 village model. External textures, linked files and complex blocks have limitations. <a href="https://github.com/alazycomputer/Rhino3DQL#display-mesh-limitation">See file support and shortcuts</a>.</p>
+          <p>The input limit is 512 MiB. Testing includes Rhino 5–8 samples and a Rhino 9 village model. External textures and linked files are skipped. Complex blocks can appear as separate objects. Open meshes can leave gaps in section fills. <a href="https://github.com/alazycomputer/Rhino3DQL#display-mesh-limitation">See file support and shortcuts</a>.</p>
         </details>
       </div>
     </section>
@@ -202,6 +228,7 @@
   <footer>
     <div class="wrap">
       <p>Rhino3DQL · An independent, open-source QuickLook plugin</p>
+      <a href="https://github.com/alazycomputer/Rhino3DQL/blob/main/docs/v1.0.md">User guide</a>
       <a href="https://github.com/alazycomputer/Rhino3DQL/releases">Releases</a>
       <a href="https://github.com/alazycomputer/Rhino3DQL/issues">Report an issue</a>
       <a href="https://github.com/alazycomputer/Rhino3DQL/blob/main/LICENSE">GPL-3.0</a>

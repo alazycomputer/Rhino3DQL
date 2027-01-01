@@ -1,0 +1,18 @@
+#treePanel {position:relative}
+#treePanel :is(.columns,.tree-row) {grid-template-columns:var(--tree-grid,minmax(0,1fr) 20px 20px 34px 42px)}
+#treePanel :is(.columns,#tree) {min-width:var(--tree-width,100%)}
+#treePanel .column-grip {position:absolute;right:-3px;top:0;bottom:0;width:6px;cursor:col-resize;touch-action:none;user-select:none;z-index:1}
+#treePanel .column-grip:last-child {right:0}
+#treePanel .column-grip:hover,#treePanel .column-grip:active {background:var(--accent);opacity:.65}
+#layerStates {margin-left:auto;position:relative}
+#layerStates::after {content:'';position:absolute;bottom:1px;right:1px;border:3px solid transparent;border-bottom-color:var(--text);border-right-color:var(--text)}
+#layerStates[aria-expanded=true] {background:var(--selected)}
+#layerStateMenu {position:absolute;inset:25px 0 auto auto;z-index:4;display:grid;gap:6px;background:var(--panel);padding:8px;border:1px solid var(--line);box-shadow:1px 3px 8px #0004;width:min(260px,100%);max-height:calc(100% - 25px);overflow:auto}
+#layerStateMenu>div:first-of-type,#layerStateList>div {display:flex;gap:4px;min-width:0}
+#layerStateMenu small {font-size:11px;color:var(--muted)}
+#layerStateName {min-width:0;flex:1;padding:2px 5px}
+#layerStateSave {background:var(--chrome);border-color:var(--line)}
+#layerStateList {overflow:auto;max-height:165px}
+#layerStateList>div {border-top:1px solid var(--rule)}
+#layerStateList [data-restore] {text-align:left;flex:1;overflow:hidden;text-overflow:ellipsis}
+#layerStateList button:last-child {font-size:15px;line-height:1}

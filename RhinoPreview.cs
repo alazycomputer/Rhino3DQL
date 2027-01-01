@@ -36,6 +36,8 @@ namespace QuickLook.Plugin.Rhino3DQL
         private TextBlock status;
         private Window immersiveWindow;
         private bool savingSnippet;
+        private string newerVersion;
+        private bool checkingUpdates;
         private bool started;
         private bool disposed;
         private readonly System.Windows.Threading.DispatcherTimer startupWatchdog = new System.Windows.Threading.DispatcherTimer();
@@ -144,7 +146,7 @@ namespace QuickLook.Plugin.Rhino3DQL
 
         private void NavigateViewer()
         {
-            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=0.3.1&language=" + PreviewLanguage.Preference
+            web.CoreWebView2.Navigate(Origin + "/viewer.html?v=" + PluginUpdates.CurrentVersion + "&language=" + PreviewLanguage.Preference
                 + "&system=" + Uri.EscapeDataString(PreviewLanguage.SystemLanguage));
         }
 
@@ -215,6 +217,27 @@ namespace QuickLook.Plugin.Rhino3DQL
                         if (message.TryGetValue("message", out error))
                             Log(new IOException("Viewer: " + Convert.ToString(error)));
                         break;
+                    case "checkUpdates":
+                        object manual;
+                        await CheckUpdatesAsync(message.TryGetValue("manual", out manual) && manual is bool && (bool)manual);
+                        break;
+                    case "openRelease":
+                        // Only the host's validated version may open a release page.
+                        // Never start a program or a URL supplied by the viewer.
+                        if (newerVersion != null)
+                        {
+                            try
+                            {
+                                Process.Start(new ProcessStartInfo(
+                                    "https://github.com/alazycomputer/Rhino3DQL/releases/tag/v" + newerVersion)
+                                    { UseShellExecute = true });
+                            }
+                            catch (Exception)
+                            {
+                                PostUpdateResult("openFailed");
+                            }
+                        }
+                        break;
                     case "saveSnippet": await SaveSnippetAsync(message); break;
                     case "enterImmersive": EnterImmersive(); break;
                     case "exitImmersive": ExitImmersive(); break;
@@ -224,6 +247,33 @@ namespace QuickLook.Plugin.Rhino3DQL
                 }
             }
             catch (Exception ex) { Log(ex); }
+        }
+
+        private async Task CheckUpdatesAsync(bool manual)
+        {
+            if (checkingUpdates || disposed) return;
+            checkingUpdates = true;
+            string result;
+            try
+            {
+                newerVersion = await PluginUpdates.CheckAsync(manual);
+                result = newerVersion == null ? "current" : "available";
+            }
+            catch (Exception)
+            {
+                // Offline previews and rate-limited checks remain fully usable.
+                result = "unavailable";
+            }
+            finally { checkingUpdates = false; }
+            PostUpdateResult(result);
+        }
+
+        private void PostUpdateResult(string result)
+        {
+            if (disposed || web?.CoreWebView2 == null) return;
+            web.CoreWebView2.PostWebMessageAsJson(json.Serialize(new {
+                type = "pluginUpdate", status = result, version = newerVersion
+            }));
         }
 
         private async Task SaveSnippetAsync(Dictionary<string, object> message)

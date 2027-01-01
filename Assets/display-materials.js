@@ -39,6 +39,7 @@ function drawColor(record) {
 export function displayMaterial(record, source, mode) {
   if (!record.object.isMesh) {
     if (!['color','arctic','pen'].includes(mode)) return source;
+    if (!source.color) return source;
     const m = source.clone();
     m.color.copy(mode === 'color' ? record.autoColor : new THREE.Color(0x53616a));
     if (mode === 'pen') m.color.set(0x000000);
@@ -49,7 +50,7 @@ export function displayMaterial(record, source, mode) {
   const fallback = source.name === THREE.Loader.DEFAULT_MATERIAL_NAME && !source.userData.id;
   const color = fallback && !source.vertexColors ? drawColor(record) : source.color;
   if (mode === 'original') {
-    if (!fallback) return source;
+    if (!fallback || source.map) return source;
     const m = source.clone();
     m.color.copy(color); m.metalness = .04; m.roughness = .65;
     return m;
@@ -67,6 +68,9 @@ export function displayMaterial(record, source, mode) {
       return new THREE.MeshLambertMaterial({ color: drawColor(record), side });
     case 'pen':
       return new THREE.MeshNormalMaterial({ side });
+    case 'xray':
+      return new THREE.MeshPhongMaterial({ color: 0x6bc6ef, emissive:0x103e66, side, opacity:.17,
+        transparent:true, depthWrite:false, shininess:66, blending:THREE.AdditiveBlending });
     case 'ghosted':
       return new THREE.MeshPhongMaterial({ color: 0xc5d4db, opacity: .32, transparent: true,
         depthWrite: false, shininess: 24, side });

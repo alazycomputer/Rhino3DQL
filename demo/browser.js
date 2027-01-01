@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { locale } from '../Assets/language.js';
 import metadata from './village.json';
+import { encodeTiff } from './tiff.js';
 
 // Only these two local samples may be requested from the public preview.
 const victoria=new URLSearchParams(location.search).get('model')==='victoria';
@@ -31,7 +32,7 @@ async function decode(buffer) {
 }
 
 async function download(canvas, format, quality) {
-  const blob = await new Promise(resolve => canvas.toBlob(resolve,
+  const blob = format === 'tiff' ? encodeTiff(canvas) : await new Promise(resolve => canvas.toBlob(resolve,
     format === 'jpg' ? 'image/jpeg' : 'image/png', quality / 100));
   if (!blob) throw new Error('Image encoding failed.');
   const a = document.createElement('a');

@@ -4,6 +4,7 @@
 
 | Version | Changes |
 | --- | --- |
+| [v1.0.0 Final](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v1.0.0) | Compare independent viewports, inspect selections, cut sections, take measurements and explore 13 display modes. |
 | [v0.3.1 Beta](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.3.1) | Keep the horizon level during orbit and pivot around a point under the cursor. |
 | [v0.3.0 Beta](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.3.0) | Explore four viewports, Concept mode, preview commands and resizable inspection panels in a Rhino 9-style workspace. |
 | [v0.2.6 Final](https://github.com/alazycomputer/Rhino3DQL/tree/v0.2.6) | Save the current viewport as PNG, JPEG or TIFF beside the model, with output size and JPEG quality controls. |
@@ -17,6 +18,18 @@
 | [v0.1.0](https://github.com/alazycomputer/Rhino3DQL/tree/v0.1.0) | Preview models in English or Simplified Chinese, follow the Windows language, and remember a manual language choice. |
 
 [Browse all tags](https://github.com/alazycomputer/Rhino3DQL/tags)
+
+## Rhino3DQL 1.0.0 Final
+
+- Added per-viewport history and display modes, draggable dividers, first-drag activation, two-point perspective, Zoom Window and Zoom Target.
+- Added window and crossing selection, an overlap picker, multi-object isolation, property copying and temporary layer states.
+- Added distance, angle and bounding dimensions with snapping, plus six clipping planes, a section box, cut edges and optional fills for closed meshes.
+- Added Technical, X-Ray and Artistic modes. Expanded display controls for exposure, shadows, ambient occlusion, textures and adaptive quality.
+- Improved picking and rendering for repeated geometry. Added approximate edge previews when some display meshes are missing and tightened camera depth bounds to reduce surface striping.
+- Added a version indicator and optional stable-release checks in QuickLook. Updates open the matching GitHub release for manual installation.
+- Updated the [Japanese Village](https://alazycomputer.github.io/Rhino3DQL/?model=village#demo) and [Victoria Memorial](https://alazycomputer.github.io/Rhino3DQL/?model=victoria#demo) demos. The second demo reads a Rhino 8 test file and refreshes its aerial textures after decoding.
+
+[Detailed changes and compatibility](docs/releases/v1.0.0.md) · [User guide](docs/v1.0.md) · [Validation record](VALIDATION.md)
 
 ## Rhino3DQL 0.3.1 Beta
 

@@ -5,7 +5,7 @@ const esbuild = require('esbuild');
 const { savedViewPlugin } = require('./build-web.cjs');
 const out = path.join(__dirname, 'docs/preview');
 fs.mkdirSync(out, {recursive:true});
-for (const file of ['viewer.html','viewer.css','rhino3dql-mark.png']) {
+for (const file of ['viewer.html','viewer.css','selection.css','measure.css','layer-tools.css','sections.css','rhino3dql-mark.png']) {
   fs.copyFileSync(path.join(__dirname,'Assets',file),
     path.join(out,file==='viewer.html'?'index.html':file));
 }
