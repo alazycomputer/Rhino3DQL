@@ -1,6 +1,6 @@
-# Rhino3DQL v0.3.0 测试版
+# Rhino3DQL v0.3.1 测试版
 
-[下载 v0.3.0 测试版（.qlplugin）](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.0/QuickLook.Plugin.Rhino3DQL_v0.3.0.qlplugin) · [下载 v0.2.6 稳定版](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [版本说明](docs/RELEASE-NOTES.md) · [English](README.md)
+[下载 v0.3.1 测试版（.qlplugin）](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.1/QuickLook.Plugin.Rhino3DQL_v0.3.1.qlplugin) · [下载 v0.2.6 稳定版](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [版本说明](docs/RELEASE-NOTES.md) · [English](README.md)
 
 [在线体验日本村庄模型](https://alazycomputer.github.io/Rhino3DQL/#demo)，在 Rhino 9 风格的界面中切换十种显示模式。新增的**概念**模式为着色表面绘制细轮廓线。
 
@@ -22,7 +22,7 @@ Rhino3DQL 是由社区维护的 QuickLook 插件。默认跟随 Windows 界面�
 
 ## 包内文件
 
-- `QuickLook.Plugin.Rhino3DQL_v0.3.0.qlplugin`：已经编译、可直接安装的插件。
+- `QuickLook.Plugin.Rhino3DQL_v0.3.1.qlplugin`：已经编译、可直接安装的插件。
 - 仓库根目录：完整的插件和查看器源代码、离线资源、构建说明、第三方许可。
 - `Samples/Rhino-Preview-Demo.3dm`：带中文对象名称、嵌套图层、隐藏图层、曲线的 Rhino 8 格式测试模型。
 - `VALIDATION.md`：已完成的验证和未验证的部分。

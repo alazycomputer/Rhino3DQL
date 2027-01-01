@@ -1,5 +1,21 @@
 # Release notes
 
+## Rhino3DQL v0.3.1 Beta
+
+[Download the Windows plugin](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.1/QuickLook.Plugin.Rhino3DQL_v0.3.1.qlplugin) · [Try the live demo](https://alazycomputer.github.io/Rhino3DQL/#demo) · [Stable v0.2.6](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.2.6)
+
+**Orbit with a level horizon.** Saved views retain their original framing until you orbit. Right-drag horizontally to turn around world Z, or vertically to change elevation without flipping the camera.
+
+**Pivot around a detail.** Hold **Ctrl + Shift** and right-drag on visible, unlocked geometry. Try a roof corner in the village demo. Dragging over empty space uses the current view target.
+
+**Pan and zoom.** Shift + right-drag pans. Scroll to zoom. Standard orthographic views still pan on right-drag.
+
+### Install or update
+
+With QuickLook running, select `QuickLook.Plugin.Rhino3DQL_v0.3.1.qlplugin` in File Explorer, press **Space**, choose **Install** and restart QuickLook.
+
+This Beta uses saved display meshes for Breps and extrusions. [Compatibility and shortcuts](https://github.com/alazycomputer/Rhino3DQL/blob/v0.3.1/README.md#shortcuts)
+
 ## Rhino3DQL v0.3.0 Beta
 
 [Try the live Japanese Village demo](https://alazycomputer.github.io/Rhino3DQL/#demo) · [Download the Beta](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.0/QuickLook.Plugin.Rhino3DQL_v0.3.0.qlplugin) · [Stable v0.2.6](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.2.6)

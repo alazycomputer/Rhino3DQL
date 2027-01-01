@@ -4,6 +4,7 @@
 
 | Version | Changes |
 | --- | --- |
+| [v0.3.1 Beta](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.3.1) | Keep the horizon level during orbit and pivot around a point under the cursor. |
 | [v0.3.0 Beta](https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.3.0) | Explore four viewports, Concept mode, preview commands and resizable inspection panels in a Rhino 9-style workspace. |
 | [v0.2.6 Final](https://github.com/alazycomputer/Rhino3DQL/tree/v0.2.6) | Save the current viewport as PNG, JPEG or TIFF beside the model, with output size and JPEG quality controls. |
 | [v0.2.5](https://github.com/alazycomputer/Rhino3DQL/tree/v0.2.5) | Adjust Pen line weight and sun direction, switch cameras in the Named views panel, and read object details at the lower left. Archived package. |
@@ -16,6 +17,12 @@
 | [v0.1.0](https://github.com/alazycomputer/Rhino3DQL/tree/v0.1.0) | Preview models in English or Simplified Chinese, follow the Windows language, and remember a manual language choice. |
 
 [Browse all tags](https://github.com/alazycomputer/Rhino3DQL/tags)
+
+## Rhino3DQL 0.3.1 Beta
+
+- Fixed camera roll when orbiting from a saved view. Horizontal drags rotate around world Z. Vertical drags stop short of flipping the camera.
+- Added Ctrl + Shift + right-drag to pivot around visible, unlocked geometry in the plugin and the live village demo.
+- Added navigation tests for saved perspective and parallel views, plus a reproducible desktop test model.
 
 ## Rhino3DQL 0.3.0 Beta
 

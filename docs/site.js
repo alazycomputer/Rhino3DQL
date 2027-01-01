@@ -42,9 +42,9 @@ function loadVillage() {
   launch.disabled = true;
   launch.querySelector('span').textContent = 'Loading village…';
   const preview = document.createElement('iframe');
-  preview.title = 'Rhino3DQL v0.3.0 Beta — Japanese Village interactive preview';
+  preview.title = 'Rhino3DQL v0.3.1 Beta — Japanese Village interactive preview';
   preview.allowFullscreen = true;
-  preview.src = 'preview/index.html';
+  preview.src = 'preview/index.html?v=0.3.1';
   preview.inert = true;
   preview.addEventListener('load', () => {
     if (!preview.contentDocument?.getElementById('viewport')) {

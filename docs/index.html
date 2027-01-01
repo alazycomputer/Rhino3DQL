@@ -6,12 +6,12 @@
   <title>Rhino3DQL — Preview Rhino files in Windows File Explorer</title>
   <meta name="description" content="Press Space to preview Rhino .3dm models offline with QuickLook for Windows. Inspect layers, compare display modes and save views as PNG, JPEG or TIFF.">
   <meta property="og:title" content="Rhino3DQL for Windows">
-  <meta property="og:description" content="Try the Rhino3DQL v0.3.0 Beta workspace in your browser. Explore the Japanese village in four views, switch display modes and inspect objects.">
+  <meta property="og:description" content="Try the Rhino3DQL v0.3.1 Beta workspace in your browser. Orbit the Japanese village with a level horizon or pivot around a detail under your cursor.">
   <meta property="og:image" content="https://alazycomputer.github.io/Rhino3DQL/media/hero-rendered.png">
   <link rel="icon" href="media/rhino3dql-mark.png">
   <link rel="preload" as="font" href="media/dm-sans-latin-wght-normal.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css?v=0.3.0">
-  <script src="site.js?v=0.3.0" defer></script>
+  <link rel="stylesheet" href="site.css?v=0.3.1">
+  <script src="site.js?v=0.3.1" defer></script>
 </head>
 <body>
   <a class="skip" href="#overview">Skip to content</a>
@@ -45,7 +45,7 @@
         <p>Select a <strong>.3dm</strong> file in File Explorer and press <kbd>Space</kbd> to explore it in 3D. Rhino3DQL runs offline without opening Rhino.</p>
         <div class="actions">
           <a class="cta" href="#install">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v0.3.0 Beta
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download v0.3.1 Beta
           </a>
           <a class="guide" href="#demo">Try it in 3D <span aria-hidden="true">↓</span></a>
         </div>
@@ -64,9 +64,9 @@
     <section class="wrap village" id="demo" aria-labelledby="demo-title">
       <div class="demo-heading">
         <h2 id="demo-title">Explore the village in 3D</h2>
-        <a href="preview/index.html" target="_blank" rel="noopener">Open in new tab <span aria-hidden="true">↗</span></a>
+        <a href="preview/index.html?v=0.3.1" target="_blank" rel="noopener">Open in new tab <span aria-hidden="true">↗</span></a>
       </div>
-      <p class="demo-help" id="demo-help">Right-drag to orbit, hold <kbd>Shift</kbd> and right-drag to pan, or scroll to zoom. On touchscreens, drag and pinch.</p>
+      <p class="demo-help" id="demo-help">Right-drag to orbit with a level horizon. Hold <kbd>Shift</kbd> and right-drag to pan. Scroll to zoom, or drag and pinch on touchscreens.</p>
       <div class="demo-frame" id="village-frame">
         <div class="stage" id="village-stage">
           <div class="poster">
@@ -79,12 +79,12 @@
         </div>
       </div>
       <div class="demo-caption">
-        <p>Try <kbd>4View</kbd> or <kbd>Concept</kbd> in the command line and press <kbd>Enter</kbd>.</p>
+        <p>Try <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + right-drag on a roof to orbit around that point.</p>
         <a href="#features">Skip to features ↓</a>
       </div>
     </section>
     <section class="wrap tour" id="features" aria-labelledby="features-title">
-      <h2 id="features-title">Inside the v0.3.0 Beta</h2>
+      <h2 id="features-title">Inside the v0.3.1 Beta</h2>
       <div class="showcase">
         <button class="screen" aria-label="Enlarge the current preview" aria-haspopup="dialog">
           <img id="preview" src="screenshots/four-view.png" alt="Top, Perspective, Front and Right viewports in the dark workspace" loading="lazy">
@@ -144,11 +144,11 @@
         <div>
           <h2 id="install-title">Install Rhino3DQL</h2>
           <p>For Windows 10 and 11. Get QuickLook from the <a href="https://apps.microsoft.com/detail/9nv4bs3l1h4s">Microsoft Store</a> or <a href="https://github.com/QL-Win/QuickLook/releases/latest">GitHub</a>.</p>
-          <a class="cta" href="https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.0/QuickLook.Plugin.Rhino3DQL_v0.3.0.qlplugin">
+          <a class="cta" href="https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.1/QuickLook.Plugin.Rhino3DQL_v0.3.1.qlplugin">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download .qlplugin
           </a>
           <div class="versions">
-            <a href="https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.3.0">v0.3.0 Beta release notes</a>
+            <a href="https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.3.1">v0.3.1 Beta release notes</a>
             <a href="https://github.com/alazycomputer/Rhino3DQL/releases/tag/v0.2.6">Get v0.2.6 Stable</a>
           </div>
         </div>

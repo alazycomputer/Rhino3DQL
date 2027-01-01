@@ -2,9 +2,11 @@
 
 Select a Rhino `.3dm` file in Windows File Explorer and press **Space**. Rhino3DQL opens an interactive, read-only QuickLook preview that runs offline without a Rhino installation.
 
-[Download v0.3.0 Beta (.qlplugin)](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.0/QuickLook.Plugin.Rhino3DQL_v0.3.0.qlplugin) · [Stable v0.2.6 (.qlplugin)](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [Live 3D demo](https://alazycomputer.github.io/Rhino3DQL/#demo) · [Install](#install) · [Version history](CHANGELOG.md#version-index) · [简体中文](README.zh-CN.md)
+[Download v0.3.1 Beta (.qlplugin)](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.3.1/QuickLook.Plugin.Rhino3DQL_v0.3.1.qlplugin) · [Stable v0.2.6 (.qlplugin)](https://github.com/alazycomputer/Rhino3DQL/releases/download/v0.2.6/QuickLook.Plugin.Rhino3DQL_v0.2.6.qlplugin) · [Live 3D demo](https://alazycomputer.github.io/Rhino3DQL/#demo) · [Install](#install) · [Version history](CHANGELOG.md#version-index) · [简体中文](README.zh-CN.md)
 
-## Inside v0.3.0 Beta
+## Inside v0.3.1 Beta
+
+Right-drag to orbit with a level horizon. Hold **Ctrl + Shift** and right-drag on a detail to pivot around it.
 
 **Concept** adds fine outlines to shaded surfaces. [Explore the Japanese village](https://alazycomputer.github.io/Rhino3DQL/#demo) in your browser and compare ten display modes in the new Rhino 9-style workspace.
 
