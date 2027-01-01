@@ -9,7 +9,7 @@ const {chromium}=require('playwright-core');
   const url=live?'https://alazycomputer.github.io/Rhino3DQL/':'https://localhost/';
   const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
   try {
-    const page=await browser.newPage({viewport:{width:1240,height:900},locale:'en-US'});
+    const page=await browser.newPage({viewport:{width:1240,height:900},locale:'en-US',colorScheme:'light'});
     const errors=[],loads=[];
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if (m.type()==='error') errors.push(m.text().slice(0,190));});
@@ -44,6 +44,26 @@ const {chromium}=require('playwright-core');
       assert.equal(await iframe.count(),1);
       assert((await page.getAttribute('#open-demo','href')).includes('model='+kind));
       const canvas=frame.locator('#viewport > canvas').first();
+      if (kind==='victoria') {
+        // Image decoding can finish after the initial frame. Check visible pixels
+        // before a mouse event, scroll or layout change can trigger a redraw.
+        await frame.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))));
+        const rect=await canvas.boundingBox();
+        const image=await page.screenshot({clip:rect});
+        const dark=await page.evaluate(async data=>{
+          const bitmap=await createImageBitmap(new Blob([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],{type:'image/png'}));
+          const {width,height}=bitmap;
+          const ctx=new OffscreenCanvas(width,height).getContext('2d');
+          ctx.drawImage(bitmap,0,0);
+          bitmap.close();
+          const pixels=ctx.getImageData(0,0,width,height).data;
+          let black=0;
+          for (let i=0;i<pixels.length;i+=4)
+            if (Math.max(pixels[i],pixels[i+1],pixels[i+2])<16) black++;
+          return black/(width*height);
+        },image.toString('base64'));
+        assert(dark<.01,'Black terrain before first interaction: '+(100*dark).toFixed(2)+'% of viewport');
+      }
       await canvas.scrollIntoViewIfNeeded();
       const b=await canvas.boundingBox(),x=b.x+b.width*.5,y=b.y+b.height*.5;
       const eye=()=>frame.evaluate(()=>__rhinoViewer.camera.position.toArray());

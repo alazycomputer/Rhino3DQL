@@ -798,13 +798,15 @@ function clearModel() {
 }
 
 async function decodeRhino(data, sequence) {
-  loader = new Rhino3dmLoader().setLibraryPath('./rhino/').setWorkerLimit(1).setSubdivisionLevel(2);
+  loader = new Rhino3dmLoader(new THREE.LoadingManager()).setLibraryPath('./rhino/').setWorkerLimit(1).setSubdivisionLevel(2);
   // The preview is offline: external texture references must not cause requests.
   loader.manager.setURLModifier(url => {
     const u = new URL(url, location.href);
     return ['data:', 'blob:'].includes(u.protocol) || u.origin === location.origin ? url : 'data:,';
   });
   const activeLoader = loader;
+  // Embedded images may become ready after the first model frame.
+  activeLoader.manager.onLoad=()=>{if (sequence===loadSequence&&!state.disposed) sceneChanged();};
   const object = await new Promise((resolve, reject) => activeLoader.parse(data, resolve, reject));
   if (sequence !== loadSequence || state.disposed) { activeLoader.dispose(); return; }
   return object;
@@ -907,7 +909,11 @@ async function loadModel(message) {
       if (glb) restoreView(model.userData.views.length);
       else if (demo?.startView) {
         const start=savedViews.findIndex(v=>v.name===demo.startView);
-        if (start>=0) restoreView(start);
+        if (start>=0) {
+          restoreView(start);
+          // Keep the saved direction and fit the entire site in the demo pane.
+          fitAll();
+        }
       }
     } else {
       chooseView('iso');

@@ -56,7 +56,7 @@ function selectModel() {
   }
   const model = choice.dataset.model;
   document.querySelector('#model-credit').hidden = model !== 'victoria';
-  openDemo.href = 'preview/index.html?v=models-1&model=' + model;
+  openDemo.href = 'preview/index.html?v=models-2&model=' + model;
   poster.hidden = false;
   poster.classList.toggle('memorial', model === 'victoria');
   launch.disabled = false;

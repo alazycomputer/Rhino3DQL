@@ -19,6 +19,9 @@ const savedViewPlugin = {
         if (!source.includes(call)) throw new Error('Review the saved viewport adapter for this Three.js version');
         source = source.replace(call, 'readSavedView(' + variable + ')');
       }
+      const textureLoader = 'const textureLoader = new TextureLoader();';
+      if (!source.includes(textureLoader)) throw new Error('Review the 3DM texture loader for this Three.js version');
+      source = source.replace(textureLoader, 'const textureLoader = new TextureLoader(this.manager);');
       const marker = 'function extractProperties( object )';
       if (!source.includes(marker)) throw new Error('3DM decoder worker changed');
       return { contents: source.replace(marker, () => readSavedView.toString() + '\n' + marker), loader: 'js' };
