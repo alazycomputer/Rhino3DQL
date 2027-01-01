@@ -1,11 +1,17 @@
 {
   "private": true,
   "name": "quicklook-rhino3dm-viewer",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "scripts": {
     "build:web": "node build-web.cjs",
     "build:demo": "node build-demo.cjs"
   },
-  "dependencies": { "three": "0.186.1", "rhino3dm": "8.35.0" },
-  "devDependencies": { "esbuild": "0.25.11" }
+  "dependencies": {
+    "rhino3dm": "8.35.0",
+    "three": "0.186.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.11",
+    "playwright-core": "1.66.1"
+  }
 }

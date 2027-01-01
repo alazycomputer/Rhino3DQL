@@ -22,9 +22,13 @@ jobs:
       - name: Test host model transfer
         shell: pwsh
         run: dotnet run --project tests/ModelTransferTests.csproj -- "$env:RUNNER_TEMP/rhino-transfer-tests"
-      - name: Build and package
+      - name: Rebuild plugin and browser demo from source
         shell: pwsh
-        run: ./build-plugin.ps1
+        run: |
+          ./build-plugin.ps1 -RebuildWeb
+          npm run build:demo
+          if ($LASTEXITCODE) { throw 'Demo build failed' }
+          node --test tests/saved-views.test.mjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Rhino3dmViewer-qlplugin

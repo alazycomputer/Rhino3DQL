@@ -43,7 +43,8 @@ The viewer reads the mesh saved for each Brep face and extrusion. A face without
 
 | Input | Action in the viewport |
 |---|---|
-| Right drag | Orbit in Perspective or a saved view. Pan in standard orthographic views. |
+| Right drag | Orbit around the current target in Perspective or a saved view. Horizontal movement turns around world Z. Standard orthographic views pan. |
+| Ctrl + Shift + right drag | Orbit around visible, unlocked geometry under the cursor in a rotatable view. Empty space uses the current target. |
 | Shift + right drag / wheel | Pan in Perspective / zoom |
 | Click geometry | Select an unlocked object |
 | Double-click the main viewport title | Toggle four viewports |
@@ -63,6 +64,8 @@ Click **Rhino** on the status bar to switch to **Classic** navigation (left drag
 **Esc** first dismisses the active dialog, view menu or Named views panel, leaves immersive view, or releases focus from an input. In the Layers and Objects lists, **↑ / ↓** move between rows and **Home / End** jump to the first or last row.
 
 ## Build
+
+[Start on a new PC or in Codex](DEVELOPMENT.md) for setup, verification and GitHub Actions instructions.
 
 On Windows, use the .NET 8 SDK or a compatible newer SDK. The default build uses the checked-in browser assets and targets .NET Framework 4.8.
 

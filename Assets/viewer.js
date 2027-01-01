@@ -145,6 +145,7 @@ function initRenderer() {
   renderer.domElement.tabIndex = -1;
   scene = new THREE.Scene();
   camera = createCamera(); camera.position.set(13, -17, 12);
+  bindWorldOrbit(renderer.domElement);
   bindControls();
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
@@ -408,25 +409,76 @@ function setProjection(ortho) {
   camera.position.copy(target).add(offset); camera.updateProjectionMatrix();
   controls.target.copy(target); controls.update();
 }
+// Orbit around the current view target, or a picked point. Work from the
+// initial pose so mouse event frequency cannot accumulate roll or drift.
+function bindWorldOrbit(canvas) {
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => {
+    if (!controls.enableRotate || !e.isPrimary || e.pointerType === 'touch') return;
+    const atCursor = e.button === 2 && e.ctrlKey && e.shiftKey;
+    const action = e.button === 2 ? controls.mouseButtons.RIGHT :
+      e.button === 0 ? controls.mouseButtons.LEFT : null;
+    if (!atCursor && (action !== THREE.MOUSE.ROTATE || e.shiftKey || e.ctrlKey || e.metaKey)) return;
+    e.stopImmediatePropagation();
+    canvas.focus({preventScroll:true});
+    canvas.setPointerCapture(e.pointerId);
+    const offset = camera.position.clone().sub(controls.target);
+    const pivot = (atCursor && pick(e)?.point) || controls.target.clone();
+    const distance = offset.length();
+    if (!distance) return;
+    const right = new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+    const azimuth = Math.hypot(offset.x,offset.y) < distance*1e-5
+      ? Math.atan2(right.y,right.x) : Math.atan2(offset.x,-offset.y);
+    drag = { id:e.pointerId, camera, x:e.clientX, y:e.clientY, pivot, azimuth,
+      elevation:Math.atan2(offset.z,Math.hypot(offset.x,offset.y)),
+      distance, start:camera.position.clone().sub(pivot),
+      inverse:camera.quaternion.clone().invert(), speed:Math.PI/Math.max(1,canvas.clientHeight) };
+    relaxNearPlane();
+  }, true);
+  canvas.addEventListener('pointermove', e => {
+    // OrbitControls handles touch gestures and pinch zoom.
+    if (e.pointerType === 'touch' && e.isPrimary && controls.touches.ONE === THREE.TOUCH.ROTATE)
+      camera.up.copy(zUp);
+    const d = drag;
+    if (!d || d.id !== e.pointerId || camera !== d.camera || !controls.enableRotate) return;
+    const yaw = d.azimuth - (e.clientX-d.x)*d.speed;
+    const limit = Math.PI/2 - .0001;
+    const pitch = THREE.MathUtils.clamp(d.elevation + (e.clientY-d.y)*d.speed,-limit,limit);
+    const pose = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2-pitch,0,yaw,'ZXY'));
+    // Rotate eye and target together to keep an off-centre hit under the cursor.
+    camera.up.copy(zUp);
+    camera.position.copy(d.start).applyQuaternion(d.inverse).applyQuaternion(pose).add(d.pivot);
+    controls.target.set(0,0,-d.distance).applyQuaternion(pose).add(camera.position);
+    controls.update();
+    invalidate();
+  }, true);
+  // A wheel dolly would be undone by the next move from the initial pose.
+  canvas.addEventListener('wheel', e => {
+    if (drag && drag.camera === camera) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, {capture:true, passive:false});
+  for (const type of ['pointerup','pointercancel','lostpointercapture'])
+    canvas.addEventListener(type, e => { if (drag?.id === e.pointerId) drag = null; }, true);
+}
+function relaxNearPlane() {
+  if (state.view !== 'saved') return;
+  camera.near = Math.min(camera.near, Math.max(.00001, controls.target.distanceTo(camera.position) / 5000));
+  camera.updateProjectionMatrix();
+}
 function bindControls() {
   controls = new OrbitControls(camera, renderer.domElement);
   controls.zoomToCursor = true;
-  controls.enableDamping = true; controls.dampingFactor = .12;
   controls.minDistance = .02; controls.maxDistance = 10000;
   controls.addEventListener('change', invalidate);
-  controls.addEventListener('start', () => {
-    if (state.view !== 'saved') return;
-    // A file's near plane fits its original framing. Allow dollying closer.
-    camera.near = Math.min(camera.near, Math.max(.00001, controls.target.distanceTo(camera.position) / 5000));
-    camera.updateProjectionMatrix();
-  });
+  controls.addEventListener('start', relaxNearPlane);
 }
 function resetCamera(ortho, up) {
   controls.dispose();
   state.ortho = ortho;
   camera = createCamera();
-  camera.up.copy(up).normalize();
+  // OrbitControls caches its polar axis at construction. A saved viewport's
+  // screen-up vector is only for framing, never the world rotation axis.
   bindControls();
+  camera.up.copy(up).normalize();
 }
 function restoreView(index) {
   const v = savedViews[index], f = v.frustum, scale = state.scale;
