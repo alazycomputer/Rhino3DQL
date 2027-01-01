@@ -6,12 +6,12 @@
   <title>Rhino3DQL — Preview Rhino files in Windows File Explorer</title>
   <meta name="description" content="Press Space to preview Rhino .3dm models offline with QuickLook for Windows. Inspect layers, compare display modes and save views as PNG, JPEG or TIFF.">
   <meta property="og:title" content="Rhino3DQL for Windows">
-  <meta property="og:description" content="Try the Rhino3DQL v0.3.1 Beta workspace in your browser. Orbit the Japanese village with a level horizon or pivot around a detail under your cursor.">
+  <meta property="og:description" content="Explore the Japanese Village and Victoria Memorial in Rhino3DQL. Orbit, inspect layers and change display modes in your browser.">
   <meta property="og:image" content="https://alazycomputer.github.io/Rhino3DQL/media/hero-rendered.png">
   <link rel="icon" href="media/rhino3dql-mark.png">
   <link rel="preload" as="font" href="media/dm-sans-latin-wght-normal.woff2" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css?v=0.3.1">
-  <script src="site.js?v=0.3.1" defer></script>
+  <link rel="stylesheet" href="site.css?v=models-1">
+  <script src="site.js?v=models-1" defer></script>
 </head>
 <body>
   <a class="skip" href="#overview">Skip to content</a>
@@ -63,8 +63,23 @@
     </section>
     <section class="wrap village" id="demo" aria-labelledby="demo-title">
       <div class="demo-heading">
-        <h2 id="demo-title">Explore the village in 3D</h2>
-        <a href="preview/index.html?v=0.3.1" target="_blank" rel="noopener">Open in new tab <span aria-hidden="true">↗</span></a>
+        <h2 id="demo-title">Explore in 3D</h2>
+        <a id="open-demo" href="preview/index.html?v=models-1&amp;model=village" target="_blank" rel="noopener">Open in new tab <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="demo-tools">
+        <div class="model-picker" role="group" aria-label="Choose a 3D model">
+          <a href="?model=village#demo" data-model="village" aria-controls="village-stage" aria-current="true">
+            <svg viewBox="0 0 32 26" aria-hidden="true"><path d="m2 14 8-8 8 8H2Zm2 0v9h12v-9M8 23v-6h4v6m6-10h12L21 3l-6 7m4 13h9V13m-5 4h2v2h-2z"/></svg>
+            <span><strong>Japanese Village</strong><small>GLB · 4.3 MB</small></span>
+          </a>
+          <a href="?model=victoria#demo" data-model="victoria" aria-controls="village-stage">
+            <svg viewBox="0 0 32 26" aria-hidden="true"><path d="M1 24h30M3 24V12h5v12m16 0V12h5v12M9 15h14l-7-4-7 4Zm2-4V9a5 5 0 1 1 10 0v2M16 1v3M10 16v8m12-8v8m-8 0v-4a2 2 0 1 1 4 0v4M3 9l2.5-3L8 9m16 0 2.5-3L29 9"/></svg>
+            <span><strong>Victoria Memorial</strong><small>3DM · 30.4 MB</small></span>
+          </a>
+        </div>
+        <a class="model-download" href="media/codex_victoria.3dm" download>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v5h18v-5"/></svg>Download Victoria Memorial .3dm
+        </a>
       </div>
       <p class="demo-help" id="demo-help">Right-drag to orbit with a level horizon. Hold <kbd>Shift</kbd> and right-drag to pan. Scroll to zoom, or drag and pinch on touchscreens.</p>
       <div class="demo-frame" id="village-frame">
@@ -79,9 +94,10 @@
         </div>
       </div>
       <div class="demo-caption">
-        <p>Try <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + right-drag on a roof to orbit around that point.</p>
+        <p>Try <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + right-drag on a detail to orbit around that point.</p>
         <a href="#features">Skip to features ↓</a>
       </div>
+      <p id="model-credit" hidden>Approximate model · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors (ODbL)</a> · Aerial reference from Esri World Imagery and imagery providers.</p>
     </section>
     <section class="wrap tour" id="features" aria-labelledby="features-title">
       <h2 id="features-title">Inside the v0.3.1 Beta</h2>
@@ -163,7 +179,7 @@
       <h2 id="faq-title">Frequently asked questions</h2>
       <div>
         <details><summary>How does the web demo differ from QuickLook?</summary>
-          <p>The web demo uses a compressed copy of the village’s visible geometry. It requires WebGL 2 and downloads images as PNG or JPEG. The Windows plugin opens local .3dm files offline and also supports TIFF export.</p>
+          <p>The Japanese Village preview uses compressed geometry. Victoria Memorial loads a .3dm file directly in your browser. The demo needs WebGL 2 and WebAssembly and saves PNG or JPEG images. The Windows plugin opens local .3dm files offline and also supports TIFF export.</p>
         </details>
         <details><summary>Can I use the previous mouse controls?</summary>
           <p>Click <strong>Rhino</strong> in the status bar to switch to Classic. Left-drag to orbit and right-drag to pan. Click <strong>Classic</strong> to switch back.</p>

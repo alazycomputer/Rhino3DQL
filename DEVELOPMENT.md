@@ -22,7 +22,7 @@ node tests/OrbitNavigationTests.cjs
 
 The last check needs Google Chrome. For manual testing, serve `docs` over HTTP, for example with `python -m http.server 8000 --directory docs --bind 127.0.0.1`, and open [the local demo](http://127.0.0.1:8000/#demo).
 
-Edit the shared viewer in `Assets/`, the browser adapter in `demo/`, and the website in `docs/`. The demo uses the tracked `docs/media/village.glb` and `demo/village.json`. It does not require the original village 3DM. Regenerate and commit the viewer bundle and `docs/preview/` with the source changes. GitHub Pages serves `docs/` on main.
+Edit the shared viewer in `Assets/`, the browser adapter in `demo/`, and the website in `docs/`. The demo uses the tracked `docs/media/village.glb` and `demo/village.json`. The second sample lives at `docs/media/codex_victoria.3dm`. Choose it with `?model=victoria#demo`. The browser loads just the selected file. The Pages build bundles the local 3DM decoder and copies its WebAssembly runtime and license into `docs/preview/rhino/`. Regenerate and commit the viewer bundle and `docs/preview/` with the source changes. GitHub Pages serves `docs/` on main.
 
 ## Windows packaging and testing
 

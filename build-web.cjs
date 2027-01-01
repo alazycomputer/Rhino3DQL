@@ -13,7 +13,7 @@ const savedViewPlugin = {
   name: 'rhino-saved-views',
   setup(build) {
     build.onLoad({ filter: /[\\/]3DMLoader\.js$/ }, ({path: filename}) => {
-      let source = fs.readFileSync(filename, 'utf8');
+      let source = fs.readFileSync(filename, 'utf8').replace(/\r\n/g,'\n');
       for (const variable of ['_view', '_namedView']) {
         const call = 'extractProperties( ' + variable + ' )';
         if (!source.includes(call)) throw new Error('Review the saved viewport adapter for this Three.js version');
@@ -38,4 +38,5 @@ async function buildWeb() {
     fs.copyFileSync(require.resolve('rhino3dm/' + file), path.join(destination, file));
   console.log('Offline web assets rebuilt.');
 }
-buildWeb().catch(error => { console.error(error); process.exitCode = 1; });
+module.exports={savedViewPlugin};
+if (require.main===module) buildWeb().catch(error => { console.error(error); process.exitCode = 1; });

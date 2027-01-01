@@ -15,6 +15,8 @@ import { createFourView } from './four-view.js';
 import { ConceptPass } from './concept-pass.js';
 import { icon } from './tool-icons.js';
 import { demo } from './demo.js';
+import { createDepthRange } from './depth-range.js';
+let depthRange;
 
 const $ = id => document.getElementById(id);
 const post = data => window.chrome?.webview?.postMessage(data);
@@ -99,6 +101,7 @@ function warn(messages, diagnostics = []) {
   $('warningText').textContent = state.warnings.join('  ·  ');
 }
 function renderScene(viewCamera = camera) {
+  depthRange?.(viewCamera);
   if (state.mode === 'pen') {
     penPass ??= new PenPass();
     penPass.render(renderer, scene, viewCamera, state.penWeight);
@@ -366,7 +369,17 @@ function applyMode(mode) {
   for (const r of state.records) {
     if (!r.modes[materialKey]) {
       const mats = materialList(r.originalMaterial).map(source => {
-        const material = displayMaterial(r, source, materialKey);
+        let material = displayMaterial(r, source, materialKey);
+        if (r.sheet && !material.transparent && !material.wireframe) {
+          if (material===source) material=source.clone();
+          const {axis,side,level}=r.sheet;
+          material.polygonOffset=true;
+          material.onBeforeRender=(_renderer,_scene,eye)=>{
+            const sign=side && side*(eye.position[axis]-level)<0 ? 1 : -1;
+            material.polygonOffsetFactor=sign*.025;
+            material.polygonOffsetUnits=sign*32;
+          };
+        }
         if (material !== source) temporaryMaterials.add(material);
         return material;
       });
@@ -759,6 +772,7 @@ function renderTreeWindow(force = false) {
 
 }
 function clearModel() {
+  depthRange=null;
   $('metadata').textContent = t('waiting'); $('enterImmersive').disabled = true; $('openSnippet').disabled = true;
   if (document.body.classList.contains('immersive')) requestImmersive(false);
   selectRecord(null); state.isolated = false;
@@ -820,18 +834,19 @@ async function loadModel(message) {
       // Browser-only development/tests. Installed QuickLook uses host-chunks exclusively.
       const response = await fetch(message.url, { signal: loadAbort.signal, cache: 'no-store' });
       if (!response.ok) throw new Error(t('readFailed', response.status));
-      data = await response.arrayBuffer();
+      data = demo?.nativeModel ? await demo.readModel(response) : await response.arrayBuffer();
     }
     if (sequence !== loadSequence) return;
     const signature = new TextDecoder().decode(new Uint8Array(data, 0, Math.min(32, data.byteLength)));
-    if (!demo && !signature.startsWith('3D Geometry File Format')) throw new Error(t('badHeader'));
+    const glb=demo && !demo.nativeModel;
+    if (!glb && !signature.startsWith('3D Geometry File Format')) throw new Error(t('badHeader'));
     const archiveVersion = Number(signature.slice(24).trim());
-    const activeId = demo ? null : activeViewId(data, archiveVersion);
+    const activeId = glb ? null : activeViewId(data, archiveVersion);
     const version = archiveVersion >= 50 ? String(archiveVersion / 10) : String(archiveVersion || '');
     state.bytes = data.byteLength;
     setProgress(t('parseMeshes'), t('parseProgress', format(data.byteLength / 1048576)));
     loadingStage = 'decoder';
-    const object = demo ? await demo.decode(data) : await decodeRhino(data, sequence);
+    const object = glb ? await demo.decode(data) : await decodeRhino(data, sequence);
     if (sequence !== loadSequence || state.disposed) return;
     model = object; normalizer.add(model);
     state.unit = unitLabel(model.userData.settings);
@@ -854,7 +869,7 @@ async function loadModel(message) {
       state.records.push(record);
       layerCounts.set(record.layerIndex, (layerCounts.get(record.layerIndex) || 0) + 1);
     });
-    if (demo) demo.prepareColors(state.records);
+    if (glb) demo.prepareColors(state.records);
     else {
       prepareRhinoColors(state.records);
       assignObjectColors(state.records);
@@ -876,7 +891,7 @@ async function loadModel(message) {
     let triangles = 0;
     state.records.forEach(r => { if (r.object.isMesh) triangles += (r.object.geometry.index?.count || r.object.geometry.attributes.position?.count || 0) / 3; });
     if (triangles > 1500000) warnings.push(t('denseMesh'));
-    const formatLabel = demo ? 'GLB' : '3DM '+version;
+    const formatLabel = glb ? 'GLB' : '3DM '+version;
     $('metadata').replaceChildren();
     for (const text of [t('summary', format(state.records.length), format(state.layers.length)), t('triangles', format(Math.round(triangles))), null, `${format(state.bytes / 1048576)} MiB · ${formatLabel}`]) {
       const row = document.createElement('div');
@@ -886,9 +901,14 @@ async function loadModel(message) {
     }
     refreshVisibleBounds(); $('enterImmersive').disabled = false; $('openSnippet').disabled = !demo && !window.chrome?.webview;
     state.loaded = true; state.loading = false;
+    depthRange=createDepthRange(state.records);
     applyMode(state.mode); updateSection();
     if (loadSavedViews(activeId)) {
-      if (demo) restoreView(model.userData.views.length);
+      if (glb) restoreView(model.userData.views.length);
+      else if (demo?.startView) {
+        const start=savedViews.findIndex(v=>v.name===demo.startView);
+        if (start>=0) restoreView(start);
+      }
     } else {
       chooseView('iso');
       if (bounds().isEmpty()) fitBox(bounds(false), 'iso');

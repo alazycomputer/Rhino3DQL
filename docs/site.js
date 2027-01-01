@@ -36,35 +36,74 @@ highlightSection();
 const launch = document.querySelector('#launch-demo');
 const statusText = document.querySelector('#demo-status');
 const stage = document.querySelector('#village-stage');
-function loadVillage() {
-  if (launch.disabled) return;
+const poster = stage.querySelector('.poster');
+const openDemo = document.querySelector('#open-demo');
+const models = [...document.querySelectorAll('.model-picker a')];
+let currentModel, activeFrame;
+
+function selectModel() {
+  const key = new URLSearchParams(location.search).get('model');
+  const choice = models.find(item => item.dataset.model === key) || models[0];
+  if (choice === currentModel) return;
+  // Discard the old browsing context, including its WebGL resources and
+  // any in-progress model transfer, before creating a new preview.
+  activeFrame?.remove();
+  activeFrame = null;
+  currentModel = choice;
+  for (const item of models) {
+    if (item === choice) item.setAttribute('aria-current','true');
+    else item.removeAttribute('aria-current');
+  }
+  const model = choice.dataset.model;
+  document.querySelector('#model-credit').hidden = model !== 'victoria';
+  openDemo.href = 'preview/index.html?v=models-1&model=' + model;
+  poster.hidden = false;
+  poster.classList.toggle('memorial', model === 'victoria');
+  launch.disabled = false;
+  launch.querySelector('span').textContent = 'Launch live preview';
+  statusText.textContent = choice.querySelector('strong').textContent + ' · ' + choice.querySelector('small').textContent;
+}
+
+function loadDemo() {
+  if (activeFrame) return;
   const focus = document.activeElement === launch;
   launch.disabled = true;
-  launch.querySelector('span').textContent = 'Loading village…';
+  launch.querySelector('span').textContent = 'Loading preview…';
   const preview = document.createElement('iframe');
-  preview.title = 'Rhino3DQL v0.3.1 Beta — Japanese Village interactive preview';
+  activeFrame = preview;
+  preview.title = 'Rhino3DQL — ' + currentModel.querySelector('strong').textContent + ' interactive preview';
   preview.allowFullscreen = true;
-  preview.src = 'preview/index.html?v=0.3.1';
+  preview.src = openDemo.href;
   preview.inert = true;
   preview.addEventListener('load', () => {
+    if (preview !== activeFrame) return;
     if (!preview.contentDocument?.getElementById('viewport')) {
       preview.remove();
+      activeFrame = null;
       launch.disabled = false;
       launch.querySelector('span').textContent = 'Try again';
       statusText.textContent = 'The preview could not load. Check your connection and try again.';
       return;
     }
     preview.inert = false;
-    stage.querySelector('.poster').remove();
+    poster.hidden = true;
     if (focus && document.activeElement === document.body) preview.focus({ preventScroll: true });
   }, { once: true });
   stage.append(preview);
 }
-launch.addEventListener('click', loadVillage);
-document.querySelectorAll('a[href="#demo"]').forEach(link => link.addEventListener('click', loadVillage));
+launch.addEventListener('click', loadDemo);
+document.querySelectorAll('a[href="#demo"]').forEach(link => link.addEventListener('click', loadDemo));
 function openDemoLink() {
-  if (location.hash === '#demo') loadVillage();
+  selectModel();
+  if (location.hash === '#demo') loadDemo();
 }
+models.forEach(choice => choice.addEventListener('click', event => {
+  if (event.metaKey || event.altKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+  event.preventDefault();
+  if (currentModel !== choice || location.hash !== '#demo') history.pushState(null,'',choice.href);
+  openDemoLink();
+}));
+window.addEventListener('popstate', openDemoLink);
 window.addEventListener('hashchange', openDemoLink);
 openDemoLink();
 

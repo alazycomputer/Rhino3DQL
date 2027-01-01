@@ -18,7 +18,9 @@ Right-drag to orbit with a level horizon. Hold **Ctrl + Shift** and right-drag o
 
 Press **/** to focus the command line. Try `4View`, `ZE` (Zoom Extents) or `ZS` (Zoom Selected). Select an object and press **F3** for its properties. The command line accepts preview commands only.
 
-In QuickLook, use **Ctrl+Shift+S** to export the main viewport as PNG, JPEG or TIFF beside the model. The web demo uses a compressed copy of the village’s visible meshes and downloads PNG or JPEG images through your browser.
+In QuickLook, use **Ctrl+Shift+S** to export the main viewport as PNG, JPEG or TIFF beside the model. The [Japanese Village](https://alazycomputer.github.io/Rhino3DQL/?model=village#demo) uses compressed display meshes. [Victoria Memorial](https://alazycomputer.github.io/Rhino3DQL/?model=victoria#demo) opens a complete 30.4 MB Rhino model. Both previews support PNG and JPEG downloads.
+
+[Download Victoria Memorial for testing](https://alazycomputer.github.io/Rhino3DQL/media/codex_victoria.3dm) · [Model details and credits](Samples/README.md)
 
 ## Install
 
